@@ -8,6 +8,8 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="Gradebook">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -348,7 +350,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
 
 <section id="gate"><form class="card" id="unlock">
   <h1>Gradebook</h1>
-  <p>Enter your passcode. This phone will remember it.</p>
+  <p id="gateHint">Enter your passcode. This phone will remember it.</p>
   <label for="code">Passcode</label>
   <input type="text" id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <button class="primary" id="go" type="submit">Open</button>
@@ -751,18 +753,30 @@ async function fetchFile(direct){
   if (!r.ok) throw new Error('load');
   return r.json();
 }
-async function unscramble(f, pass){
+const text = b => new TextDecoder().decode(b);
+async function openPrivate(p, pass){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: bytes(f.salt), iterations: f.iter}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-  let plain; try { plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(f.iv)}, key, bytes(f.ct)); } catch { throw new WrongCode(); }
-  return JSON.parse(new TextDecoder().decode(plain));
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: bytes(p.salt), iterations: p.iter}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  let raw; try { raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(p.iv)}, key, bytes(p.ct)); } catch { throw new WrongCode(); }
+  return crypto.subtle.importKey('pkcs8', raw, {name: 'ECDH', namedCurve: 'P-256'}, false, ['deriveBits']);
+}
+async function unseal(priv, box, use){
+  const from = await crypto.subtle.importKey('raw', bytes(box.from), {name: 'ECDH', namedCurve: 'P-256'}, false, []);
+  const bits = await crypto.subtle.deriveBits({name: 'ECDH', public: from}, priv, 256);
+  const key = await crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('gradebook ' + use)}, await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']), {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  return text(await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(box.iv)}, key, bytes(box.ct)));
+}
+async function unscramble(f, pass){
+  const priv = await openPrivate(f.priv, pass), d = JSON.parse(await unseal(priv, f.grades, 'grades'));
+  if (f.refresh) d.refresh = {repo: f.repo, key: await unseal(priv, f.refresh, 'refresh')};
+  return d;
 }
 async function load(pass, direct){
   const f = await fetchFile(direct);
-  if (f.ct === lastCt) return false;
+  if (f.grades.ct === lastCt) return false;
   const d = await unscramble(f, pass);
   if (data && d.updatedAt <= data.updatedAt) return false;
-  lastCt = f.ct; code = pass; data = d;
+  lastCt = f.grades.ct; code = pass; data = d;
   document.body.classList.remove('locked');
   render(); return true;
 }
@@ -801,6 +815,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !w
 /* ---------- boot ---------- */
 (async () => {
   render();
+  // An iPhone clears what a Safari tab remembers after a week unused, and a Home Screen icon keeps its own memory: get the icon in place first.
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('gateHint').textContent = 'First tap Share, then Add to Home Screen, and open Gradebook from the new icon. Enter your passcode there and you only do it once.';
+  navigator.storage?.persist?.().catch(() => {});
   const p = saved.get();
   if (!p) return;
   try { await load(p); } catch (e) { if (e instanceof WrongCode) lockPage('The passcode was changed. Enter the new one.'); else $('gateErr').textContent = 'Could not load the page. Check your connection, then reload.'; }
