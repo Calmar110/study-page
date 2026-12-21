@@ -1,0 +1,130 @@
+function dayLabel(t){
+  const diff = Math.round((sod(t) - sod(Date.now())) / DAY);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  return new Date(t).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+}
+/* ---------- read both sons' pages ---------- */
+const txt = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+// "9/10/26 8:48am" -> ms, local time
+function parseShortDate(s){
+  const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})\s*([ap]m))?/i);
+  if (!m) return null;
+  let h = m[4] ? +m[4] % 12 : 23, mi = m[5] ? +m[5] : 59;
+  if (m[6] && /pm/i.test(m[6])) h += 12;
+  const y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+  return new Date(y, m[1] - 1, +m[2], h, mi).getTime();
+}
+const cleanCourse = s => String(s || '').replace(/\s*Course$/, '').replace(/\s*:\s*Section\s+\w+$/i, '').trim();
+const ownText = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.visually-hidden,.infotip-content,.due-date,.student-stats,.percentage-contrib').forEach(x => x.remove()); return txt(c); };
+const gradeOf = row => { const r = row.querySelector('.grade-column .rounded-grade'); return r ? txt(r).replace(/%$/, '') : null; };
+
+function readChildren(homeHtml){
+  const s = [...html(homeHtml).scripts].map(x => x.textContent).find(t => t.includes('window.siteNavigationUiProps='));
+  if (!s) throw new Error('Couldn\'t find your children on the Schoology parent page.');
+  const j = JSON.parse(s.slice(s.indexOf('=') + 1).trim().replace(/;\s*$/, ''));
+  return (j?.props?.user?.childrenAccounts || []).map(c => ({id: String(c.id), name: c.name || '', first: String(c.name || 'Student').split(' ')[0]}));
+}
+
+function readGrades(src){
+  const d = html(src), now = Date.now();
+  const courses = [], colMap = new Map(), items = [];
+  for (const c of d.querySelectorAll('.gradebook-course')) {
+    const full = cleanCourse(ownText(c.querySelector('.gradebook-course-title')));
+    const sid = (c.id.match(/(\d+)$/) || [])[1] || full;
+    const rows = [...c.querySelectorAll('tr.report-row')];
+    const byId = new Map(rows.map(r => [r.dataset.id, r]));
+    const cells = {};
+    let cur = null, curTitle = '';
+    for (const r of rows.filter(r => r.classList.contains('period-row'))) {
+      const title = ownText(r.querySelector('.title-column .title')).split(':')[0].trim() || 'Period';
+      const g = gradeOf(r);
+      if (!colMap.has(title)) colMap.set(title, title);
+      const cm = txt(r.querySelector('.comment-column .comment')).replace(/^Comment:\s*/, '');
+      if (g != null) { cells[title] = {g, c: cm}; cur = g; curTitle = title; }
+    }
+    const overall = gradeOf(rows.find(r => r.classList.contains('course-row')) || c);
+    if (cur == null && overall != null) { cur = overall; curTitle = 'Course grade'; }
+    const periodOf = r => { let p = r; for (let i = 0; i < 8 && p; i++) { if (p.classList.contains('period-row')) return ownText(p.querySelector('.title-column .title')).split(':')[0].trim(); p = byId.get(p.dataset.parentId); } return ''; };
+    const graded = [];
+    for (const r of rows.filter(r => r.classList.contains('item-row'))) {
+      const id = String(r.dataset.id || '').replace(/^I-/, '');
+      const title = ownText(r.querySelector('.title-column .title')) || 'Assignment';
+      const due = parseShortDate(txt(r.querySelector('.due-date')));
+      const g = gradeOf(r), max = Number((txt(r.querySelector('.max-grade')).match(/[\d.]+/) || [])[0]) || null;
+      const exText = txt(r.querySelector('.exception-text'));
+      const exception = /missing/i.test(exText) ? 3 : /excused|exempt/i.test(exText) ? 1 : /incomplete/i.test(exText) ? 2 : 0;
+      const comment = txt(r.querySelector('.comment-column .comment')).replace(/^Comment:\s*/, '');
+      const item = {id, title, course: cleanCourse(full), section: sid, due, grade: g, max, exception, exText, comment, period: periodOf(r)};
+      items.push(item);
+      if (g != null || exception) graded.push({title, grade: g, max, at: due, exception, exText, comment});
+    }
+    courses.push({id: sid, title: cleanCourse(full), grade: cur, period: curTitle, assignments: graded.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40), _cells: cells, _hasItems: rows.length > 1});
+  }
+  // Report card: only periods that have at least one grade.
+  const cols = [...colMap.keys()].filter(t => courses.some(c => c._cells[t])).map(t => ({id: t, title: t}));
+  const rows = courses.filter(c => Object.keys(c._cells).length).map(c => ({title: c.title, cells: c._cells}));
+  // Hide non-academic rows that never carry grades (lunch, library, counseling).
+  const shown = courses.filter(c => c.grade != null || c.assignments.length).map(({_cells, _hasItems, ...c}) => c);
+  return {courses: shown, report: {cols, rows}, items};
+}
+
+function readEvents(src){
+  return [...html(src).querySelectorAll('.upcoming-event')].map(e => {
+    const subs = [...e.querySelectorAll('.event-subtitle')].map(txt);
+    const a = e.querySelector('.event-title a');
+    const href = a?.getAttribute('href') || '';
+    const t = e.querySelector('.event-title');
+    return {
+      id: (href.match(/assignment\/(\d+)/) || [])[1] || null,
+      title: a ? txt(a) : ownText(t) || txt(t),
+      course: cleanCourse(subs.find(s => !/^(Due |\d+ days? overdue)/i.test(s)) || ''),
+      due: e.dataset.start ? +e.dataset.start * 1000 : null,
+      exception: Number(e.dataset.exception || 0),
+      url: href ? 'https://' + host + href : null,
+      overdueBox: !!e.closest('#overdue-submissions, .overdue-submissions')
+    };
+  });
+}
+
+async function fetchAll(progress){
+  progress('Opening Schoology');
+  const children = readChildren(await get('/parent/home'));
+  if (!children.length) throw new Error('This Schoology account has no children linked to it. Sign in with the parent account.');
+  const out = [];
+  for (const ch of children) {
+    progress(`Reading ${ch.first}'s grades`);
+    await get('/parent/home?format=json&child_uid=' + encodeURIComponent(ch.id)); // switches which child the parent pages show (a read, like clicking the child's name)
+    const g = readGrades(await get('/parent/grades_attendance/grades'));
+    const up = readEvents(await get('/parent/home')).filter(e => !e.overdueBox);
+    let od = [];
+    try { const j = JSON.parse(await get('/iapi/parent/overdue_submissions/' + encodeURIComponent(ch.id))); od = readEvents(j?.body?.html || ''); } catch (e) { if (e instanceof AuthError) throw e; }
+    const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
+    const linkFor = it => `https://${host}/course/${it.section}/preview/${ch.id}/parent?url=assignment/${it.id}`;
+    const seenDue = new Set(), seenMiss = new Set();
+    // Missing: Schoology's own overdue list, plus anything marked Missing in the gradebook.
+    for (const e of od) { const key = e.id || e.title + e.course; if (seenMiss.has(key)) continue; seenMiss.add(key); kid.missing.push({id: key, title: e.title, course: e.course, due: e.due, url: e.url, label: e.exception === 3 ? 'Missing' : e.exception === 2 ? 'Incomplete' : 'Overdue'}); }
+    for (const it of g.items) {
+      if (it.exception === 3 && !seenMiss.has(it.id)) { seenMiss.add(it.id); kid.missing.push({id: it.id, title: it.title, course: it.course, due: it.due, url: linkFor(it), label: 'Missing'}); }
+    }
+    // Due soon: upcoming list from the parent home page, plus ungraded gradebook items due in the next 14 days.
+    for (const e of up) { if (!e.due || e.due < now) continue; const key = e.id || e.title + e.course; if (seenDue.has(key)) continue; seenDue.add(key); kid.due.push({id: key, title: e.title, course: e.course, due: e.due, url: e.url}); }
+    for (const it of g.items) {
+      if (it.grade == null && !it.exception && it.due && it.due >= now && it.due < now + 14 * DAY && !seenDue.has(it.id) && ![...seenDue].some(k => k === it.title + it.course)) { seenDue.add(it.id); kid.due.push({id: it.id, title: it.title, course: it.course, due: it.due, url: linkFor(it)}); }
+      if (it.grade == null && !it.exception && it.due && it.due < now && it.due > now - 21 * DAY && !seenMiss.has(it.id)) kid.pastDue.push({id: it.id, title: it.title, course: it.course, due: it.due, url: linkFor(it)});
+      if (it.id) kid._assign.push({id: it.id, title: it.title, course: it.course, due: it.due});
+      if (it.grade != null) kid._grades[it.id] = {g: String(it.grade), title: it.title, course: it.course, max: it.max};
+    }
+    for (const e of up) if (e.id && !kid._assign.some(a => a.id === e.id)) kid._assign.push({id: e.id, title: e.title, course: e.course, due: e.due});
+    kid.pastDue = kid.pastDue.slice(-15);
+    // Every dated assignment and test, past and future, for the calendar.
+    for (const it of g.items) if (it.due) kid.all.push({id: it.id || null, t: it.title, c: it.course, d: it.due, g: it.grade ?? null, m: it.max ?? null, x: it.exception || 0, u: linkFor(it)});
+    for (const e of up) if (e.due && !kid.all.some(a => (e.id && a.id === e.id) || (a.t === e.title && a.c === e.course))) kid.all.push({id: e.id || null, t: e.title, c: e.course, d: e.due, g: null, m: null, x: 0, u: e.url || null});
+    kid.all = kid.all.sort((a, b) => a.d - b.d).slice(-900);
+    out.push(kid);
+  }
+  return out;
+}
+
+/* ---------- compare with the last check

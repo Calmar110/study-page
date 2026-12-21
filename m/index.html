@@ -763,11 +763,12 @@ async function unseal(priv, box, use){
   const from = await crypto.subtle.importKey('raw', bytes(box.from), {name: 'ECDH', namedCurve: 'P-256'}, false, []);
   const bits = await crypto.subtle.deriveBits({name: 'ECDH', public: from}, priv, 256);
   const key = await crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('gradebook ' + use)}, await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']), {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-  return text(await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(box.iv)}, key, bytes(box.ct)));
+  return crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(box.iv)}, key, bytes(box.ct));
 }
 async function unscramble(f, pass){
-  const priv = await openPrivate(f.priv, pass), d = JSON.parse(await unseal(priv, f.grades, 'grades'));
-  if (f.refresh) d.refresh = {repo: f.repo, key: await unseal(priv, f.refresh, 'refresh')};
+  const priv = await openPrivate(f.priv, pass), raw = await unseal(priv, f.grades, 'grades');
+  const d = JSON.parse(f.z ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : text(raw));
+  if (f.refresh) d.refresh = {repo: f.repo, key: text(await unseal(priv, f.refresh, 'refresh'))};
   return d;
 }
 async function load(pass, direct){

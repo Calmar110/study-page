@@ -1,0 +1,43 @@
+# One read-only check: started by the Refresh button on the pages, and once a day.
+name: Check
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Get the files
+        env:
+          GH: ${{ github.token }}
+        run: git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH" | base64 -w0)" clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" site
+      - name: Install
+        working-directory: site/check
+        run: node -v && npm ci --ignore-scripts --silent
+      - name: Check
+        id: check
+        working-directory: site/check
+        env:
+          SCHOOLOGY_EMAIL: ${{ secrets.SCHOOLOGY_EMAIL }}
+          SCHOOLOGY_PASSWORD: ${{ secrets.SCHOOLOGY_PASSWORD }}
+          REFRESH_KEY: ${{ secrets.REFRESH_KEY }}
+        run: node run.mjs
+      # Also after a failed check, so that a refused sign-in stays paused.
+      - name: Save
+        if: ${{ !cancelled() }}
+        working-directory: site
+        env:
+          GH: ${{ github.token }}
+        run: |
+          git add a/grades.json g/grades.json m/grades.json check/state.json check/last.bin 2>/dev/null || git add check/state.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Nothing to save."; exit 0; fi
+          git -c user.name=refresh -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Update"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="$auth" push -q origin HEAD:main || { git -c http.https://github.com/.extraheader="$auth" pull -q --rebase --unshallow origin main && git -c http.https://github.com/.extraheader="$auth" push -q origin HEAD:main; }
+          curl -sS -o /dev/null -w 'Pages: %{http_code}\n' -X POST -H "Authorization: Bearer $GH" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages/builds"
