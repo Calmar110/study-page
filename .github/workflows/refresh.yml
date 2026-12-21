@@ -1,0 +1,21 @@
+# Started by the Refresh button on the passcode pages. It only asks for a new check; it never sees any grades.
+name: Refresh
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ask for a check
+        env:
+          KEY: ${{ secrets.REFRESH_KEY }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 -X POST \
+            https://api.anthropic.com/v1/claude_code/routines/trig_017dvZDSDGh3rxRtSCLqEpzr/fire \
+            -H "Authorization: Bearer $KEY" -H "anthropic-version: 2023-06-01" -H "Content-Type: application/json" -d '{}')
+          echo "Answer: $code"
+          test "$code" = 200
