@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Gradebook">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="../icons/touch.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -349,7 +352,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
 
 <section id="gate"><form class="card" id="unlock">
   <h1>Gradebook</h1>
-  <p id="gateHint">Enter your passcode. This phone will remember it.</p>
+  <p id="gateHint">Enter your passcode. You only need to do this once here.</p>
   <label for="code">Passcode</label>
   <input type="text" id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <button class="primary" id="go" type="submit">Open</button>
@@ -811,12 +814,18 @@ setInterval(async () => {
   else if (waiting && Date.now() - waiting > 5 * 6e4) { stopWaiting(); banner('The check is taking longer than usual. New grades will show up here when it finishes.'); }
 }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !waiting) look(); });
+// A Mac window can stay open and in view all day, so also look when it is clicked back into and every 15 minutes.
+window.addEventListener('focus', () => { if (!waiting) look(); });
+setInterval(() => { if (!waiting && !document.hidden) look(); }, 15 * 6e4);
 
 /* ---------- boot ---------- */
 (async () => {
   render();
   // An iPhone clears what a Safari tab remembers after a week unused, and a Home Screen icon keeps its own memory: get the icon in place first.
-  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('gateHint').textContent = 'First tap Share, then Add to Home Screen, and open Gradebook from the new icon. Enter your passcode there and you only do it once.';
+  // The same goes for Safari on a Mac and its Dock.
+  const ua = navigator.userAgent, asApp = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!asApp && (/iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) $('gateHint').textContent = 'First tap Share, then Add to Home Screen, and open Gradebook from the new icon. Enter your passcode there and you only do it once.';
+  else if (!asApp && /Macintosh.*Version\/.*Safari/.test(ua)) $('gateHint').textContent = 'First choose File, then Add to Dock, and open Gradebook from the Dock. Enter your passcode there and you only do it once.';
   navigator.storage?.persist?.().catch(() => {});
   const p = saved.get();
   if (!p) return;
