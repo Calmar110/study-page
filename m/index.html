@@ -1047,7 +1047,7 @@ function lockPage(msg){ stopWaiting(); banner(''); code = lastCt = data = null; 
 $('unlock').addEventListener('submit', async e => {
   e.preventDefault();
   const go = $('go'); go.disabled = true; go.textContent = 'Opening…'; $('gateErr').textContent = '';
-  try { const p = tidy($('code').value); await load(p); saved.set(p); $('code').value = ''; }
+  try { const p = tidy($('code').value); await load(p); saved.set(p); $('code').value = ''; autoCheck(); }
   catch (err) { $('gateErr').textContent = err instanceof WrongCode ? 'That passcode doesn\'t match. Check it and try again.' : 'Could not load the page. Check your connection and try again.'; }
   finally { go.disabled = false; go.textContent = 'Open'; }
 });
@@ -1057,7 +1057,17 @@ $('forget').onclick = () => lockPage();
 let waiting = 0;
 async function look(direct){ if (!code) return false; try { return await load(code, direct); } catch (e) { if (e instanceof WrongCode) lockPage('The passcode was changed. Enter the new one.'); return false; } }
 function stopWaiting(){ waiting = 0; setBusy(false); }
-$('refresh').onclick = async () => {
+// Opening the page starts a check when the grades are over 12 hours old. Each device tries at most once in 3 hours, so a check that keeps failing isn't started over and over.
+const OLD = 12 * 36e5, TRIED = STORE + '.tried';
+async function autoCheck(){
+  const old = () => code && data && data.refresh && Date.now() - data.updatedAt > OLD;
+  if (waiting || !old()) return;
+  try { if (Date.now() - Number(localStorage.getItem(TRIED) || 0) < 3 * 36e5) return; localStorage.setItem(TRIED, String(Date.now())); } catch { return; }
+  await look(true); // someone else's check may have finished already
+  if (!waiting && old()) await startCheck();
+}
+$('refresh').onclick = () => startCheck();
+async function startCheck(){
   if (waiting || !code) return;
   const k = data?.refresh;
   setBusy(true, 'Starting check'); banner('');
@@ -1066,15 +1076,15 @@ $('refresh').onclick = async () => {
   try { r = await fetch('https://api.github.com/repos/' + k.repo + '/actions/workflows/refresh.yml/dispatches', {method: 'POST', headers: {Authorization: 'Bearer ' + k.key, Accept: 'application/vnd.github+json'}, body: JSON.stringify({ref: 'main'})}); } catch {}
   if (!r?.ok) { setBusy(false); banner(!r ? 'Could not start a check. Look at your connection and try again.' : 'Refresh isn\'t working right now. It may need a new GitHub token. These are the latest saved grades.'); return; }
   waiting = Date.now(); setBusy(true, 'Checking Schoology');
-};
+}
 setInterval(async () => {
   if (!waiting || document.hidden) return;
   if (await look(true)) { stopWaiting(); banner(''); toast('Up to date with Schoology.'); }
   else if (waiting && Date.now() - waiting > 5 * 6e4) { stopWaiting(); banner('The check is taking longer than usual. New grades will show up here when it finishes.'); }
 }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !waiting) look(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !waiting) look().then(autoCheck); });
 // A Mac window can stay open and in view all day, so also look when it is clicked back into and every 15 minutes.
-window.addEventListener('focus', () => { if (!waiting) look(); });
+window.addEventListener('focus', () => { if (!waiting) look().then(autoCheck); });
 setInterval(() => { if (!waiting && !document.hidden) look(); }, 15 * 6e4);
 
 /* ---------- boot ---------- */
@@ -1088,7 +1098,7 @@ setInterval(() => { if (!waiting && !document.hidden) look(); }, 15 * 6e4);
   navigator.storage?.persist?.().catch(() => {});
   const p = saved.get();
   if (!p) return;
-  try { await load(p); } catch (e) { if (e instanceof WrongCode) lockPage('The passcode was changed. Enter the new one.'); else $('gateErr').textContent = 'Could not load the page. Check your connection, then reload.'; }
+  try { await load(p); autoCheck(); } catch (e) { if (e instanceof WrongCode) lockPage('The passcode was changed. Enter the new one.'); else $('gateErr').textContent = 'Could not load the page. Check your connection, then reload.'; }
 })();
 }
 </script>
