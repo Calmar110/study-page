@@ -79,7 +79,7 @@ export function appReader(appSource, get){
   const cut = (a, b) => { const i = appSource.indexOf(a), j = appSource.indexOf(b, i); if (i < 0 || j < 0) throw new Error('Gradebook\'s page-reading code moved: ' + a); return appSource.slice(i, j); };
   const code = cut('/* ---------- read both sons\' pages ---------- */', '/* ---------- compare with the last check');
   const label = cut('function dayLabel(', '\n}\n') + '\n}\n';
-  return new Function('get', 'html', 'host', 'AuthError', 'DAY', `const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };\n${label}\n${code}\nreturn {fetchAll, dayLabel};`)(get, html, HOST, AuthError, DAY);
+  return new Function('get', 'html', 'host', 'AuthError', 'DAY', `const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };\n${label}\n${code}\nreturn {fetchAll, dayLabel, readClass, readHomeFeed, CLASS_VER, ReadStopped};`)(get, html, HOST, AuthError, DAY);
 }
 
 /* ---------- compare with the last check (same rules as the app) ---------- */

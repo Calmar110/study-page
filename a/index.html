@@ -241,6 +241,34 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
 .ctabs button b{font:500 14px/1 var(--head)}
 .ctabs button[aria-pressed=true] b{color:inherit}
 #teacher{font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px;margin-top:2px}#teacher[hidden]{display:none}#teacher .linkbtn{margin:-10px 0;padding:0;font-size:14px}#teacherForm{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#teacherForm input{width:220px;height:40px}#teacherForm .copy{height:40px;border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:0 14px;font-size:14px;font-weight:600}#teacherForm .linkbtn{margin:0;padding:0 8px}
+.cparts{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;margin:0 0 16px}.cparts[hidden]{display:none}
+.mat{padding:9px 0;border-top:1px solid var(--rule)}
+.mt{font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.mt a{color:var(--kidink);text-underline-offset:3px}
+.ms{font-size:13px;color:var(--soft)}
+.mats details summary,.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px}
+.mats details summary{min-height:36px;font-size:14px;color:var(--soft);font-weight:600}
+.mats summary::-webkit-details-marker,.fold>summary::-webkit-details-marker{display:none}
+.mats summary .ico,.fold>summary .ico{transition:transform .2s var(--ease);flex:none}
+.mats details[open]>summary .ico,.fold[open]>summary .ico{transform:rotate(90deg)}
+.mats{width:100%;table-layout:fixed;border-collapse:collapse;border-top:1px solid var(--rule)}
+.mats th{text-align:left;font-size:13px;font-weight:600;color:var(--soft);padding:8px 12px 6px 0}
+#classInfo .mats>tbody>tr>td{text-align:left;white-space:normal;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--rule)}
+.mats .c1{width:124px}.mats .c3{width:24%}
+.mats>tbody>tr>td:last-child{font-size:14px;color:var(--soft);padding-right:0}
+.mats .pill{margin:0}.mats .xf .pill{margin-right:8px}.onphone{display:none}
+.fin>.mats:first-child{border-top:0}
+.fold{border-top:1px solid var(--rule)}
+.fold>summary b{font-weight:600;font-size:15px;line-height:1.3;padding:8px 0;flex:1;min-width:0;overflow-wrap:anywhere}
+.fold>summary span{flex:none;color:var(--soft);font-size:13px;white-space:nowrap}
+.fin{margin:0 0 8px 7px;padding-left:16px;border-left:2px solid var(--rule)}
+.fin>:first-child{border-top:0}
+.pill{display:inline-block;font-size:12px;font-weight:600;line-height:18px;padding:0 8px;border-radius:999px;margin-right:8px;vertical-align:1px;white-space:nowrap;background:var(--kidsoft);color:var(--kidink);border:1px solid transparent}
+.p-red{background:var(--redbg);color:var(--red)}.p-gold{background:var(--amberbg);color:var(--amber)}.p-green{background:var(--goodbg);color:var(--good)}.p-blue{background:light-dark(#e3e9f5,#1b2747);color:light-dark(#1f3c78,#aec0e8)}
+.p-line{background:none;border-color:var(--rule);color:var(--soft)}.p-solid{background:var(--ink);color:var(--card)}
+.mats .xrow{border:0;padding:0 0 4px 24px}#classInfo .xf,#recapBody .xf{list-style:none;padding:0;margin:4px 0 0}
+.xf .pill{margin:3px 8px 3px 0}
+#classInfo{overflow-wrap:anywhere}#classInfo .xt td{white-space:normal}
+.fd{margin:0;padding:4px 0 8px;font-size:14px;color:var(--soft);white-space:pre-line}
 .cnote{margin:8px 0 0;font-size:14px;color:var(--soft)}
 .ctable td{white-space:normal}
 .ctable td:last-child,.ctable th:last-child{padding-right:0}
@@ -302,6 +330,8 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
 @media(max-width:900px){header .tabs{order:9;width:100%;margin:0 0 2px}header>.wrap{gap:6px 12px}header .brand{margin-right:auto}html{scroll-padding-top:116px}}
 @media(max-width:600px){
   .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .mats .c1{width:104px}.mats .c3{display:none}.mats th:last-child,#classInfo .mats>tbody>tr>td:last-child{display:none}.onphone{display:block}
+  .cparts{width:auto}.cparts button{padding:0 12px}.fin{margin-left:2px;padding-left:12px}
   html{scroll-padding-top:116px}
   .brand span{display:none}
   .stamp{font-size:13px}
@@ -475,6 +505,8 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
       <div class="scroll" id="reportTable"></div>
     </section>
   </div>
+  <div class="seg cparts" id="classParts" role="group" aria-label="Show for this class" hidden></div>
+  <section class="panel xtra" id="classInfo" hidden></section>
   <div class="grid" id="classView" hidden>
     <div class="col" id="classMain"></div>
     <div class="panel side" id="classSide"></div>
@@ -812,6 +844,8 @@ function renderRecap(k){
   html += w.miss.length ? w.miss.map(m => { const c = costs.get(m.course), v = c?.counted ? c.items.get(String(m.id)) ?? c.items.get(m.title) : null; return itemHTML('miss', m.title, m.course + (v >= 0.05 ? ', costing ' + ptsText(v) : ''), m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url); }).join('') : emptyHTML('No missing work');
   html += h3('Next 7 days');
   html += `<p>${w.tests.length ? plural(w.tests.length, 'test or quiz', 'tests and quizzes') : 'No tests or quizzes'} and ${plural(w.due.length, 'other assignment')} due.</p>` + w.tests.map(e => itemHTML('soon', e.t, e.c, whenShort(e.d), '', e.u)).join('');
+  const sp = schoolPosts(k);
+  if (sp.length) html += h3('From the school and clubs') + sp.map(p => postHTML(p, null, true)).join('');
   $('recapBody').innerHTML = html;
 }
 function recapText(k){
@@ -929,6 +963,125 @@ function renderClass(k, c){
 }
 $('classTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; classId = b.dataset.c; try { localStorage.setItem('gb.class', classId); } catch {} setView('class'); });
 
+/* ---------- class materials, videos, directions and announcements, inside each class tab ---------- */
+const OPENS_AS = 'student'; // Schoology opens a class page for a parent only through the child's view of that class
+const PARTS = [['grades', 'Grades and work'], ['materials', 'Materials'], ['videos', 'Videos'], ['directions', 'Directions'], ['posts', 'Announcements']];
+let part = 'grades';
+try { const v = localStorage.getItem('gb.part'); if (PARTS.some(p => p[0] === v)) part = v; } catch {}
+let classDocs = {}, classAsked = new Set();
+const openFolders = new Set();
+// Loads one saved document (a class, or a son's school posts) the first time it is needed.
+let docsAt = 0;
+async function needDoc(){
+  if (!code || Date.now() - docsAt < 30 * 6e4) return;
+  docsAt = Date.now(); const pass = code;
+  try {
+    const r = await fetch('classes.json?t=' + docsAt, {cache: 'no-store'}); if (!r.ok) throw 0;
+    const f = await r.json(), raw = await unseal(await openPrivate(pagePriv, pass), f.box, 'classes');
+    const docs = JSON.parse(await gunzip(raw)); if (code !== pass) return;
+    classDocs = docs;
+  } catch { docsAt = Date.now() - 29 * 6e4; }
+  for (const c of kids()[kidIx]?.courses || []) if (!('class-' + c.id in classDocs)) classDocs['class-' + c.id] = null;
+  const k = kids()[kidIx]; if (k) { docsChanged('class-' + classId); docsChanged('school-' + k.id); }
+}
+function docsChanged(id){ const k = kids()[kidIx]; if (!k) return; if (view === 'class' && id === 'class-' + classId) renderInfo(k, classById(k, classId)); else if (view === 'week' && id === 'school-' + k.id) renderRecap(k); }
+function goTo(u, cid, kid){
+  if (!u) return null;
+  if (/^https?:\/\//.test(u)) return u;
+  if (/^\/attachment\/\d+\/source/.test(u) || OPENS_AS === 'student' || !cid) return 'https://app.schoology.com' + u;
+  return `https://app.schoology.com/course/${cid}/preview/${kid}/parent?url=${encodeURIComponent(u.slice(1))}`;
+}
+const outLink = (t, href, cls) => href && /^https?:\/\//.test(href) ? `<a${cls ? ` class="${cls}"` : ''} href="${esc(href)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+// One label per kind of material. Links are named by what they lead to, such as a Google form.
+const PILL = {pdf: ['PDF', 'red'], doc: ['Word', 'blue'], gdoc: ['Google Doc', 'blue'], slides: ['Slides', 'gold'], sheet: ['Sheet', 'blue'], form: ['Form', 'blue'], file: ['File', ''], drive: ['Google Drive', ''], image: ['Picture', ''], link: ['Link', 'line'], video: ['Video', 'solid'], page: ['Page', 'line'], assignment: ['Assignment', 'gold'], test: ['Test or quiz', 'green'], discussion: ['Discussion', 'line'], tool: ['Class tool', 'line']};
+const ENDING = {pdf: 'pdf', doc: 'doc', docx: 'doc', ppt: 'slides', pptx: 'slides', xls: 'sheet', xlsx: 'sheet', png: 'image', jpg: 'image', jpeg: 'image', mp4: 'video', mov: 'video'};
+function pillKind(y, u, v, name){
+  if (v || y === 'video') return 'video';
+  if (y !== 'link' && y !== 'file' && y) return y;
+  u = String(u || '');
+  const g = u.match(/docs\.google\.com\/(?:a\/[^/]+\/)?(\w+)/), end = s => ENDING[(String(s || '').match(/\.(\w{2,4})$/) || [])[1]?.toLowerCase()];
+  if (g) return {document: 'gdoc', presentation: 'slides', spreadsheets: 'sheet', forms: 'form'}[g[1]] || 'drive';
+  if (/^https?:\/\/forms\.gle\//.test(u)) return 'form';
+  if (/^https?:\/\/drive\.google\.com\//.test(u)) return 'drive';
+  return end(name) || end(u.split(/[?#]/)[0]) || y || 'link';
+}
+function pill(k){ const [t, c] = PILL[k] || PILL.file; return `<span class="pill${c ? ' p-' + c : ''}">${t}</span>`; }
+const linkPill = l => pill(pillKind(l.a || /^\/attachment\//.test(l.u) ? 'file' : /^\/page\//.test(l.u) ? 'page' : /^\/assignment\//.test(l.u) ? 'assignment' : 'link', l.u, l.v, l.t));
+const siteOf = u => (String(u || '').match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || '';
+function walkItems(ns, f, path = []){ for (const n of ns || []) { if (n.f) walkItems(n.k, f, [...path, n.f]); else f(n, path); } }
+const countItems = ns => { let n = 0; walkItems(ns, () => n++); return n; };
+// Files attached inside a page open with that page, because Schoology won't hand them to a parent on their own.
+const innerLink = (l, n, d) => l.a && OPENS_AS === 'parent' ? goTo(n.u, d.id, d.kid) : goTo(l.u, d.id, d.kid);
+function insideHTML(n, d){
+  const x = n.x || {};
+  return (x.b ? `<p>${esc(x.b)}</p>` : '') + (x.ls?.length ? `<ul class="xf">${x.ls.map(l => `<li>${linkPill(l)}${outLink(l.t, innerLink(l, n, d))}</li>`).join('')}</ul>` : '') +
+    (x.r?.length ? `<table class="xt">${x.r.map(r => `<tr><td>${esc(r.c)}</td><td>${esc(r.s)}</td></tr>`).join('')}</table>` : '');
+}
+// One table row per item: what kind it is, its name, and where a link goes or when work is due.
+function matHTML(n, d){
+  const inside = insideHTML(n, d);
+  const more = [n.due ? 'Due ' + n.due.replace(/, \d{4}/, '') : /^http/.test(n.u || '') ? siteOf(n.u) : '', n.u ? '' : 'Locked by the teacher'].filter(Boolean).join(', ');
+  return `<tr><td>${pill(pillKind(n.y, n.u, n.v, n.t))}</td><td><div class="mt">${outLink(n.t, goTo(n.u, d.id, d.kid))}</div>${more ? `<div class="ms onphone">${esc(more)}</div>` : ''}${inside ? `<details data-f="${esc(n.i)}"${openFolders.has(n.i) ? ' open' : ''}><summary>${icon('chev')}Show what's inside</summary><div class="xrow">${inside}</div></details>` : ''}</td><td>${esc(more)}</td></tr>`;
+}
+function folderHTML(n, d){
+  const c = countItems(n.k);
+  return `<details class="fold" data-f="${esc(n.i)}"${openFolders.has(n.i) ? ' open' : ''}><summary>${icon('chev')}<b>${esc(n.f)}</b><span>${c ? plural(c, 'item') : 'Empty'}</span></summary><div class="fin">${n.d ? `<p class="fd">${esc(n.d)}</p>` : ''}${treeHTML(n.k, d)}</div></details>`;
+}
+// Keeps the teacher's order: items that follow each other share a table, and folders sit between them.
+function treeHTML(ns, d){
+  let out = '', rows = '', headed = false; // the column names stand once per folder
+  const flush = () => { if (rows) out += `<table class="mats"><colgroup><col class="c1"><col><col class="c3"></colgroup>${headed ? '' : '<thead><tr><th>Type</th><th>Name</th><th>Details</th></tr></thead>'}<tbody>${rows}</tbody></table>`; if (rows) headed = true; rows = ''; };
+  for (const n of ns || []) { if (n.f) { flush(); out += folderHTML(n, d); } else rows += matHTML(n, d); }
+  flush(); return out;
+}
+const postHTML = (p, d, where) => `<div class="xrow"><div class="xh"><b>${esc(p.w || 'Schoology')}</b>${where && p.f ? ' to ' + esc(p.f.replace(/: Section \w+$/, '')) : ''}<span>${p.at ? esc(shortDate(p.at)) : ''}</span></div><p>${esc(p.b)}</p>${p.ls?.length ? `<ul class="xf">${p.ls.map(l => `<li>${linkPill(l)}${outLink(l.t, goTo(l.u))}</li>`).join('')}</ul>` : ''}</div>`;
+function renderInfo(k, c){
+  if (!k || !c) return;
+  $('classParts').innerHTML = PARTS.map(([id, label]) => `<button type="button" data-p="${id}" aria-pressed="${id === part}">${label}</button>`).join('');
+  $('classView').hidden = part !== 'grades'; $('classInfo').hidden = part === 'grades';
+  needDoc('class-' + c.id); needDoc('school-' + k.id);
+  if (part === 'grades') return;
+  const d = sample ? sampleClass(k, c) : classDocs['class-' + c.id], label = PARTS.find(p => p[0] === part)[1];
+  const head = (n, extra = '') => `<div class="rhead"><h2>${label}${n ? ` <span class="ct">${n}</span>` : ''}</h2>${extra}</div>`, note = msg => `<div class="empty info">${icon('info')}${esc(msg)}</div>`;
+  if (!d) { $('classInfo').innerHTML = head() + note(d === null ? 'This class hasn\'t been read from Schoology yet.' : 'Loading…'); return; }
+  let h = '', n = 0;
+  if (part === 'materials') { n = countItems(d.tree); h = treeHTML(d.tree, d) || emptyHTML('The teacher hasn\'t posted any materials'); }
+  else if (part === 'videos') {
+    const seen = new Set(), add = (t, u, where) => { if (!u || seen.has(u)) return; seen.add(u); n++; h += `<div class="mat"><div class="mt">${pill('video')}${outLink(t, u)}</div><div class="ms">${esc([siteOf(u) === 'app.schoology.com' ? 'Schoology' : siteOf(u), where].filter(Boolean).join(', '))}</div></div>`; };
+    walkItems(d.tree, (m, path) => { if (m.v) add(m.t, goTo(m.u, d.id, d.kid), path.join(' / ')); for (const l of m.x?.ls || []) if (l.v) add(l.t === 'Video' ? m.t : l.t, innerLink(l, m, d), path.join(' / ')); });
+    for (const p of d.posts || []) for (const l of p.ls || []) if (l.v) add(l.t, goTo(l.u), 'Announcement');
+    h = h || emptyHTML('No videos posted for this class');
+  } else if (part === 'directions') {
+    // Missing work first, then what is still to come.
+    const byId = new Map(), byName = new Map(); walkItems(d.tree, (m, path) => { if (m.y !== 'assignment' && m.y !== 'test') return; byId.set(m.i, [m, path]); byName.set(m.t.toLowerCase(), [m, path]); });
+    const w = classWork(k, c), rows = [...w.miss.map(m => ({t: m.title, d: m.due, u: m.url, id: m.id, miss: 1})), ...w.up.map(e => ({t: e.t, d: e.d, u: e.u, id: e.id}))];
+    n = rows.length;
+    h = rows.map(r => { const [m, path] = byId.get('n-' + r.id) || byName.get(String(r.t).toLowerCase()) || [], inside = m ? insideHTML(m, d) : ''; return `<div class="xrow${r.miss ? ' m' : ''}"><div class="xh"><b>${outLink(r.t, m ? goTo(m.u, d.id, d.kid) : r.u)}</b><span>${r.miss ? 'Missing, was due ' : 'Due '}${r.d ? esc(shortDate(r.d)) : ''}</span></div>${path?.length ? `<div class="ms">In ${esc(path.join(' / '))}</div>` : ''}${inside || '<p class="soft">The teacher didn\'t write directions in Schoology.</p>'}</div>`; }).join('') || emptyHTML('No missing or upcoming work');
+  } else {
+    const school = classDocs['school-' + k.id]?.posts || [], all = [...(d.posts || [])];
+    for (const p of school) if (sameName(String(p.f).replace(/: Section \w+$/, ''), c.title) && !all.some(o => o.b === p.b)) all.push(p);
+    n = all.length; h = all.sort((a, b) => (b.at || 0) - (a.at || 0)).map(p => postHTML(p, d)).join('') || emptyHTML('No announcements in this class');
+  }
+  const stamp = sample ? 'Sample data' : `Read from Schoology ${stampText(d.at).replace(/^Updated /, '')}.${d.left ? ` ${plural(d.left, 'page')} still to be read.` : ''}`;
+  $('classInfo').innerHTML = head(n) + `<p class="xstamp">${esc(stamp)}${part === 'materials' || part === 'videos' ? ' Files open in Schoology, which may ask you to sign in the first time.' : ''}</p>` + h;
+}
+$('classParts').addEventListener('click', e => { const b = e.target.closest('button'), k = kids()[kidIx]; if (!b) return; part = b.dataset.p; try { localStorage.setItem('gb.part', part); } catch {} renderInfo(k, classById(k, classId)); });
+// Remembers which folders are open, so new grades arriving don't close them.
+$('classInfo').addEventListener('toggle', e => { const f = e.target.dataset?.f; if (f) e.target.open ? openFolders.add(f) : openFolders.delete(f); }, true);
+// Posts from the school and clubs, which belong to no class: shown under This week.
+function schoolPosts(k){
+  needDoc('school-' + k.id);
+  const names = (k.courses || []).map(c => c.title);
+  return (classDocs['school-' + k.id]?.posts || []).filter(p => !names.some(n => sameName(String(p.f).replace(/: Section \w+$/, ''), n))).slice(0, 8);
+}
+function sampleClass(k, c){
+  const day = sod(Date.now());
+  return {v: 1, id: c.id, kid: k.id, t: c.title, at: Date.now(), left: 0, posts: [{w: 'Teacher', f: '', b: 'Reminder: bring your notebook on Friday.', at: day - DAY}], tree: [
+    {i: 'f-1' + c.id, f: 'Unit 4', k: [{i: 'f-2' + c.id, f: 'Week 1', k: [{i: 'n-1' + c.id, t: 'Study guide', y: 'pdf', u: '/course/1/materials/gp/1', s: '120 KB'}, {i: 'n-2' + c.id, t: 'Overview video', y: 'link', u: 'https://www.youtube.com/', v: 1}]},
+      {i: 'n-3' + c.id, t: 'Daily plan', y: 'page', u: '/page/3', x: {b: 'Read chapter 4 and answer the first five questions.', ls: [{t: 'Worksheet.pdf', u: '/attachment/9/source/x.pdf', a: 1}]}}]},
+    {i: 'n-4' + c.id, t: 'Class website', y: 'link', u: 'https://example.com/'}]};
+}
+
 /* ---------- light / dark switch ---------- */
 const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches ? document.documentElement.dataset.theme !== 'light' : document.documentElement.dataset.theme === 'dark';
 function paintTheme(){
@@ -1041,7 +1194,7 @@ function applyView(k){
   const cls = view === 'class' ? classById(k, classId) : null, shown = view === 'class' && !cls ? 'overview' : view;
   const cal = shown === 'calendar', wk = shown === 'week';
   if (k) { renderClassTabs(k, cls); if (cls) renderClass(k, cls); else renderSummary(k); }
-  $('classView').hidden = $('teacher').hidden = !cls;
+  $('classView').hidden = $('teacher').hidden = $('classParts').hidden = !cls; if (cls) renderInfo(k, cls); else $('classInfo').hidden = true;
   for (const [v, id] of [['overview', 'grid'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = shown !== v;
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === shown);
   if (cal && k) renderCal(k);
@@ -1053,7 +1206,7 @@ function setView(v){
   applyView(kids()[kidIx]);
 }
 $('viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-$('facts').addEventListener('click', () => { if ($('grid').hidden && $('classView').hidden) setView('overview'); });
+$('facts').addEventListener('click', () => { if ($('grid').hidden && $('classParts').hidden) setView('overview'); else if (!$('classParts').hidden && part !== 'grades') { part = 'grades'; const k = kids()[kidIx]; renderInfo(k, classById(k, classId)); } });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.includes(v) && view !== v) setView(v); });
 $('calModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; calMode = b.dataset.m; try { localStorage.setItem('gb.calmode', calMode); } catch {} renderCal(kids()[kidIx]); });
 const shiftCal = dir => { calAt = calMode === 'day' ? addDays(calAt, dir) : calMode === 'week' ? addDays(calAt, 7 * dir) : (() => { const d = new Date(monthStart(calAt)); d.setMonth(d.getMonth() + dir); return d.getTime(); })(); renderCal(kids()[kidIx]); };
@@ -1110,6 +1263,8 @@ async function fetchFile(direct){
   return r.json();
 }
 const text = b => new TextDecoder().decode(b);
+const gunzip = raw => new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+let pagePriv = null;
 async function openPrivate(p, pass){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: bytes(p.salt), iterations: p.iter}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
@@ -1122,9 +1277,11 @@ async function unseal(priv, box, use){
   const key = await crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('gradebook ' + use)}, await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']), {name: 'AES-GCM', length: 256}, false, ['decrypt']);
   return crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(box.iv)}, key, bytes(box.ct));
 }
+const ownLinks = s => s.replace(/https:\/\/app\.schoology\.com\/course\/\d+\/preview\/\d+\/parent\?url=([^"\\]+)/g, (_, p) => 'https://app.schoology.com/' + decodeURIComponent(p).replace(/["\\]/g, ''));
 async function unscramble(f, pass){
   const priv = await openPrivate(f.priv, pass), raw = await unseal(priv, f.grades, 'grades');
-  const d = JSON.parse(f.z ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : text(raw));
+  const d = JSON.parse(ownLinks(f.z ? await gunzip(raw) : text(raw)));
+  pagePriv = f.priv;
   if (f.names) d.teachers = JSON.parse(text(await unseal(priv, f.names, 'names')));
   if (f.refresh) d.refresh = {repo: f.repo, key: text(await unseal(priv, f.refresh, 'refresh'))};
   return d;
@@ -1138,7 +1295,7 @@ async function load(pass, direct){
   document.body.classList.remove('locked');
   render(); return true;
 }
-function lockPage(msg){ stopWaiting(); banner(''); code = lastCt = data = null; saved.set(null); document.body.classList.add('locked'); $('gateErr').textContent = msg || ''; $('code').value = ''; }
+function lockPage(msg){ stopWaiting(); banner(''); code = lastCt = data = pagePriv = null; classDocs = {}; docsAt = 0; openFolders.clear(); saved.set(null); document.body.classList.add('locked'); $('gateErr').textContent = msg || ''; $('code').value = ''; }
 
 $('unlock').addEventListener('submit', async e => {
   e.preventDefault();

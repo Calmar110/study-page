@@ -46,7 +46,7 @@ export async function run({net, repo, email, password, secret}){
   const out = await check({net, email, password, stateFile, appSource: fs.readFileSync(path.join(here, 'reader.txt'), 'utf8'), prevSnap: last && {news: last.news, kids: last.kids}, prevSeen: last?.seen});
   const history = remember(last?.history, out.snapshot);
   await build({...out.snapshot, history}, keys, repo);
-  fs.writeFileSync(lastFile, lock(secret, {news: out.snapshot.news, seen: out.seen, history, kids: out.snapshot.kids.map(k => ({id: k.id, courses: k.courses.map(() => 1)}))}));
+  fs.writeFileSync(lastFile, lock(secret, {news: out.snapshot.news, seen: out.seen, history, kids: out.snapshot.kids.map(k => ({id: k.id, courses: k.courses.map(c => ({id: c.id, title: c.title}))}))}));
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c-')), {SCHOOLOGY_EMAIL: email, SCHOOLOGY_PASSWORD: password, REFRESH_KEY: secret} = process.env;
