@@ -303,6 +303,7 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
   .avg .lt{width:32px;height:32px;font-size:16px}
   .facts{gap:0 16px;margin-top:4px}
   .grid,.col{gap:12px}
+  #viewSeg{flex-wrap:wrap}#viewSeg button{padding:0 12px}
   section{padding:14px 16px}
   .gr{font-size:19px;min-width:60px}
   .lt{width:28px;height:28px;font-size:14px}
@@ -423,7 +424,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
     <a class="avg" id="avg" href="#classes"></a>
   </div>
   <div class="viewbar">
-    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="record" aria-pressed="false">Report card &amp; attendance</button></div>
     
   </div>
 
@@ -432,14 +433,6 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
       <section class="panel" id="classes">
         <h2>Classes <span class="ct" id="classCt"></span></h2>
         <div id="courseList"></div>
-      </section>
-      <section class="panel" id="report">
-        <h2>Report card</h2>
-        <div class="scroll" id="reportTable"></div>
-      </section>
-      <section class="panel" id="attSec">
-        <h2>Attendance <span class="ct" id="attCt"></span></h2>
-        <div id="attBody"></div>
       </section>
     </div>
     <div class="panel side">
@@ -460,6 +453,16 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
         <div id="dueList"></div>
       </section>
     </div>
+  </div>
+  <div class="col" id="record" hidden>
+    <section class="panel" id="report">
+      <h2>Report card</h2>
+      <div class="scroll" id="reportTable"></div>
+    </section>
+    <section class="panel" id="attSec">
+      <h2>Attendance <span class="ct" id="attCt"></span></h2>
+      <div id="attBody"></div>
+    </section>
   </div>
   <section class="panel cal" id="cal" hidden>
     <div class="calbar">
@@ -856,10 +859,10 @@ paintTheme();
 
 /* ---------- calendar ---------- */
 const TEST_RE = /\b(tests?|quiz(zes)?|exams?|midterms?|finals?|assessments?)\b/i;
+const VIEWS = ['overview', 'calendar', 'week', 'record'];
 let view = 'overview', calMode = 'month', calAt = sod(Date.now()), calFilter = 'all';
-try { const v = localStorage.getItem('gb.view'); view = v === 'calendar' || v === 'week' ? v : 'overview'; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
-if (location.hash === '#calendar') view = 'calendar';
-if (location.hash === '#week') view = 'week';
+try { const v = localStorage.getItem('gb.view'); if (VIEWS.includes(v)) view = v; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
+if (VIEWS.includes(location.hash.slice(1))) view = location.hash.slice(1);
 if (!['month', 'week', 'day', 'list'].includes(calMode)) calMode = 'month';
 
 function calEvents(k){
@@ -944,7 +947,7 @@ function renderCal(k){
 
 function applyView(k){
   const cal = view === 'calendar', wk = view === 'week';
-  $('grid').hidden = cal || wk; $('cal').hidden = !cal; $('recap').hidden = !wk;
+  for (const [v, id] of [['overview', 'grid'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = view !== v;
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === view);
   if (cal && k) renderCal(k);
   if (wk && k) renderRecap(k);
@@ -956,7 +959,7 @@ function setView(v){
 }
 $('viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
 $('facts').addEventListener('click', () => { if (view !== 'overview') setView('overview'); });
-addEventListener('hashchange', () => { const v = location.hash.slice(1); if ((v === 'calendar' || v === 'week') && view !== v) setView(v); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.includes(v) && view !== v) setView(v); });
 $('calModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; calMode = b.dataset.m; try { localStorage.setItem('gb.calmode', calMode); } catch {} renderCal(kids()[kidIx]); });
 const shiftCal = dir => { calAt = calMode === 'day' ? addDays(calAt, dir) : calMode === 'week' ? addDays(calAt, 7 * dir) : (() => { const d = new Date(monthStart(calAt)); d.setMonth(d.getMonth() + dir); return d.getTime(); })(); renderCal(kids()[kidIx]); };
 $('calPrev').addEventListener('click', () => shiftCal(-1));
