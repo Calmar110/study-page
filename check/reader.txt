@@ -109,6 +109,8 @@ async function fetchAll(progress){
     try { const j = JSON.parse(await get('/iapi/parent/overdue_submissions/' + encodeURIComponent(ch.id))); od = readEvents(j?.body?.html || ''); } catch (e) { if (e instanceof AuthError) throw e; }
     const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
     const linkFor = it => `https://${host}/course/${it.section}/preview/${ch.id}/parent?url=assignment/${it.id}`;
+    const secOf = new Map(g.courses.map(c => [c.title, c.id]));
+    for (const e of [...od, ...up]) { const p = plainLink(e.url), sid = secOf.get(e.course); if (p && /^\/(assignment|assessment|course\/\d+\/assess)/.test(p) && sid) e.url = 'https://' + host + classPage(sid, ch.id, p); }
     const seenDue = new Set(), seenMiss = new Set();
     // Missing: Schoology's own overdue list, plus anything marked Missing in the gradebook.
     for (const e of od) { const key = e.id || e.title + e.course; if (seenMiss.has(key)) continue; seenMiss.add(key); kid.missing.push({id: key, title: e.title, course: e.course, due: e.due, url: e.url, label: e.exception === 3 ? 'Missing' : e.exception === 2 ? 'Incomplete' : 'Overdue'}); }
@@ -133,5 +135,134 @@ async function fetchAll(progress){
   }
   return out;
 }
+
+/* ---------- read class pages: folders, files, links, videos, directions and posts ----------
+   Schoology shows a parent a class's materials only through the "view as my child" address, so every class is opened that way first.
+   All of it is reading (GET). Discussions are listed but never opened, since they hold other students' names. */
+const CLASS_VER = 1; // bump when this reader changes, so saved classes are read again
+class ReadStopped extends Error {}
+const clip = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+const VIDEO_RX = /(youtube\.com|youtu\.be|vimeo\.com|edpuzzle\.com|loom\.com|screencast|flip\.com|flipgrid|wevideo|ted\.com\/talks|brainpop|khanacademy\.org\/.*\/v\/|\/video\/|\.mp4\b|\.mov\b)/i;
+const isVideo = (u, t) => VIDEO_RX.test(u || '') || /\bvideos?\b(?!\s*(guided\s*)?(notes|questions|worksheet))/i.test(t || '');
+const classPage = (cid, kid, path) => `/course/${cid}/preview/${kid}/parent${path ? '?url=' + encodeURIComponent(path.replace(/^\//, '')) : ''}`;
+// An outside address as it is, or a Schoology path starting with "/". Null for anything that can't be opened.
+function plainLink(h){
+  h = String(h || '').trim();
+  const m = h.match(/\/link\?(?:[^#]*&)?path=([^&]+)/); if (m) { try { h = decodeURIComponent(m[1]).trim(); } catch {} }
+  h = h.replace(/^chrome-extension:\/\/[a-z]+\//, '');
+  if (h.startsWith('//')) h = 'https:' + h;
+  if (h.startsWith('https://' + host + '/')) h = h.slice(8 + host.length);
+  const yt = h.match(/^https?:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([\w-]{6,})/); if (yt) return 'https://www.youtube.com/watch?v=' + yt[1];
+  return /^https?:\/\/[^\s/]+\.[^\s/]+/.test(h) || /^\/[^/]/.test(h) ? h : null;
+}
+// Text with its line breaks kept.
+function linesOf(el, max){
+  if (!el) return '';
+  const c = el.cloneNode(true);
+  c.querySelectorAll('script, style, noscript, .visually-hidden, .infotip-content, .attachments, .show-more-link, form').forEach(x => x.remove());
+  c.querySelectorAll('br').forEach(x => x.replaceWith('\n'));
+  c.querySelectorAll('p, div, li, tr, h1, h2, h3, h4').forEach(x => x.append('\n'));
+  return clip((c.textContent || '').replace(/[ \t\u00a0\r]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^Loading\.\.\.$/m, ''), max);
+}
+function linkName(u, t){
+  if (t) return clip(t, 140);
+  if (/youtube\.com|youtu\.be|vimeo/.test(u)) return 'Video';
+  const g = u.match(/docs\.google\.com\/(\w+)/); if (g) return {document: 'Google document', presentation: 'Google slides', spreadsheets: 'Google sheet', forms: 'Google form'}[g[1]] || 'Google file';
+  if (/drive\.google\.com/.test(u)) return 'Google Drive file';
+  return (u.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || 'Attachment';
+}
+const itemKind = (cls, ic, u) => /type-assignment/.test(cls) ? (/assessment/i.test(ic) ? 'test' : 'assignment') : /assessment/.test(cls) ? 'test' : /type-page/.test(cls) ? 'page' : /type-discussion/.test(cls) ? 'discussion' :
+  /external tool/i.test(ic) ? 'tool' : /pdf/i.test(ic) ? 'pdf' : /word/i.test(ic) ? 'doc' : /powerpoint/i.test(ic) ? 'slides' : /excel|spreadsheet/i.test(ic) ? 'sheet' : /video/i.test(ic) ? 'video' : /link/i.test(ic) ? 'link' : /\/image\//.test(u || '') ? 'image' : 'file';
+// One folder's list. Subfolders come back with k: null, to be filled in.
+function readFolder(src){
+  const t = html(src).querySelector('#folder-contents-table'); if (!t) return null;
+  const out = [];
+  for (const r of t.querySelectorAll('tr[id]')) {
+    const id = r.id;
+    if (/^f-\d/.test(id)) { const f = {i: id, f: clip(txt(r.querySelector('.folder-title')) || 'Folder', 140), k: null}, d = linesOf(r.querySelector('.folder-description'), 700); if (d) f.d = d; out.push(f); continue; }
+    if (!/^n-\d/.test(id)) continue;
+    const name = r.querySelector('.item-title'), file = r.querySelector('.attachments-file-name a, .attachments-link a, .attachments-video a, .item-body a[href]'), a = name?.querySelector('a[href]') || file || r.querySelector('a[href]');
+    const own = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.visually-hidden, .infotip-content').forEach(x => x.remove()); return txt(c); };
+    const u = plainLink(a?.getAttribute('href')), ic = txt(r.querySelector('.visually-hidden')), it = {i: id, t: clip(own(name) || file?.getAttribute('title') || own(file) || 'Untitled', 180), y: itemKind(r.className, ic, u)};
+    if (u) it.u = u;
+    const size = txt(r.querySelector('.attachments-file-size')), due = (txt(r.querySelector('.item-subtitle')).match(/Due \w+, (\w+ \d+, \d{4}(?: at [\d:]+ [ap]m)?)/i) || [])[1];
+    if (size) it.s = size; if (due) it.due = due;
+    if (it.y === 'video' || (u && /^http/.test(u) && isVideo(u, it.t))) it.v = 1;
+    out.push(it);
+  }
+  return out;
+}
+// What is inside a page or an assignment: its text, links, embedded videos, attached files and rubric.
+function readInside(src){
+  const d = html(src), x = {}, ls = [], seen = new Set();
+  const main = d.querySelector('.s-page-summary') || d.querySelector('.info-body') || d.querySelector('.s-page-content-full'), b = linesOf(main, 3000);
+  if (b) x.b = b;
+  const add = (u, t, file) => { if (!u || seen.has(u) || /^\/(user|likes|course\/\d+(\/materials)?(\?|$)|login|home)/.test(u) || (/^\//.test(u) && u.length < 6)) return; seen.add(u); const l = {t: linkName(u, t), u}; if (isVideo(u, /^http/.test(u) ? t : '')) l.v = 1; if (file) l.a = 1; ls.push(l); };
+  if (main) { for (const f of main.querySelectorAll('iframe[src]')) add(plainLink(f.getAttribute('src')), ''); for (const a of main.querySelectorAll('a[href]')) if (!a.closest('.attachments, form')) add(plainLink(a.getAttribute('href')), txt(a)); }
+  for (const a of d.querySelectorAll('.attachments-file-name > a:not(.view-file-popup), .attachments-link a, .attachments-video a')) { if (a.closest('.s-edge-feed, .comment, #sidebar-left')) continue; const c = a.cloneNode(true); c.querySelectorAll('.infotip-content, .visually-hidden').forEach(e => e.remove()); const u = plainLink(a.getAttribute('href')); add(u, txt(c), /^\//.test(u || '')); }
+  if (ls.length) x.ls = ls.slice(0, 40);
+  const rub = [];
+  for (const tr of d.querySelectorAll('[class*="rubric"] tr, .rubric-criteria .criteria, [class*="rubric"] .criteria-row')) { const cells = [...tr.querySelectorAll('th, td, .criteria-title, .points, .grade, .score')].map(txt).filter(Boolean); if (cells.length >= 2 && !/^criteria$/i.test(cells[0]) && !/^\d+\s*[A-Z]/.test(cells[0])) rub.push({c: clip(cells[0], 80), s: clip(cells.slice(1).join(' · '), 80)}); }
+  if (rub.length) x.r = rub.slice(0, 12);
+  return x;
+}
+// Posts in a feed. Grade notices are left out: the grades view has them.
+function readPosts(raw){
+  let h = raw; try { h = JSON.parse(raw).output || ''; } catch {}
+  const out = [];
+  for (const li of html(h).querySelectorAll('.s-edge-feed > li, body > li, li.edge-item')) {
+    const who = li.querySelector('.update-sentence-inner'), names = who ? [...who.querySelectorAll('a[href]')] : []; if (!who) continue;
+    const poster = txt(names.find(a => /^\/user\//.test(a.getAttribute('href')))), to = (txt(who).slice(poster.length).match(/^ ?posted to (.+?: Section \w+)/) || [])[1] || txt(names.find(a => /^\/(school|group|course)\//.test(a.getAttribute('href'))));
+    const b = who.querySelector('.update-body') || who; let t = linesOf(b, 2000).replace(/\s*Show More\s*$/i, '').trim();
+    if (b === who) for (const cutOff of [poster, 'posted to', to]) if (cutOff && t.replace(/^\s+/, '').startsWith(cutOff)) t = t.replace(/^\s+/, '').slice(cutOff.length).trim();
+    if (!t || /\breceived\s+[\d.]+\s*\/\s*[\d.]+\s+for\b/i.test(t)) continue;
+    const ts = +(li.getAttribute('timestamp') || li.querySelector('[timestamp]')?.getAttribute('timestamp') || 0), p = {w: clip(poster, 60), f: clip(to || '', 90), b: t}, ls = [], seen = new Set();
+    if (ts > 1e9) p.at = ts * 1000;
+    for (const a of li.querySelectorAll('a[href]')) { const u = plainLink(a.getAttribute('href')); if (!u || seen.has(u) || !/^http|^\/attachment\/\d+\/source/.test(u) || /show_more/.test(u)) continue; seen.add(u); const c = a.cloneNode(true); c.querySelectorAll('.infotip-content, .visually-hidden').forEach(e => e.remove()); const l = {t: linkName(u, txt(c)), u}; if (isVideo(u)) l.v = 1; ls.push(l); }
+    if (ls.length) p.ls = ls.slice(0, 12);
+    if (!out.some(o => o.b === p.b)) out.push(p);
+  }
+  return out.slice(0, 30);
+}
+// Reads one class. old = what was saved last time, so pages already read aren't opened again. opt: until (stop opening pages then), stop() (give up now), rest (ms between reads).
+async function readClass(kid, c, old, opt = {}){
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const read = async path => { for (let i = 0; ; i++) { if (opt.stop?.()) throw new ReadStopped('stopped'); await wait(opt.rest ?? 250); try { return await get(path); } catch (e) { if (!/answered 429/.test(e.message) || i >= 3) throw e; await wait((opt.pause ?? 15000) * (i + 1)); } } };
+  const had = new Map(), walk = (ns, f) => { for (const n of ns || []) { f(n); if (n.k) walk(n.k, f); } };
+  if (old?.v === CLASS_VER) walk(old.tree, n => { if (!n.f) had.set(n.i, n); });
+  const tree = readFolder(await read(classPage(c.id, kid.id))) || [];
+  const queue = tree.filter(n => n.f).map(n => [n, 1]), seen = new Set();
+  while (queue.length && seen.size < 250) {
+    const [n, depth] = queue.shift(); if (seen.has(n.i)) { n.k = []; continue; } seen.add(n.i);
+    try { n.k = readFolder(await read(`/course/${c.id}/materials?f=${n.i.slice(2)}`)) || []; } catch (e) { if (e instanceof AuthError || e instanceof ReadStopped) throw e; n.k = []; n.bad = 1; }
+    if (depth < 7) queue.push(...n.k.filter(x => x.f).map(x => [x, depth + 1]));
+  }
+  walk(tree, n => { if (n.f && !n.k) n.k = []; });
+  const now = Date.now(), todo = [];
+  walk(tree, n => {
+    if (n.f || !n.u || !(/^\/(page|assignment)\/\d/.test(n.u) || /\/materials\/link\/view\//.test(n.u))) return;
+    const o = had.get(n.i);
+    if (o?.at && o.t === n.t) { n.at = o.at; if (o.x) n.x = o.x; if (o.link) { n.u = o.u; n.link = o.link; if (o.v) n.v = 1; } }
+    else if (o?.link && o.t === n.t) Object.assign(n, o);
+    // Work that is still open can change, so it is read again once a day.
+    if (!n.at || (n.y === 'assignment' && n.due && Date.parse(n.due.replace(/ at.*/, '')) > now - 3 * DAY && now - n.at > 20 * 36e5)) todo.push(n);
+  });
+  let left = 0;
+  for (const n of todo) {
+    if (opt.until && Date.now() > opt.until) { if (!n.at) left++; continue; }
+    const isLink = /\/materials\/link\/view\//.test(n.u);
+    try {
+      const src = await read(n.u);
+      if (isLink) { const d = html(src), f = d.querySelector('#main iframe[src^="http"], #main-inner iframe[src^="http"], #main-content-wrapper iframe[src^="http"]'), u = plainLink(f?.getAttribute('src')); if (u && /^http/.test(u)) { n.u = u; n.link = 1; if (isVideo(u, n.t)) n.v = 1; } }
+      else { const x = readInside(src); if (Object.keys(x).length) n.x = x; else delete n.x; }
+      n.at = now;
+    } catch (e) { if (e instanceof AuthError || e instanceof ReadStopped) throw e; if (/answered (403|404)/.test(e.message)) n.at = now; else if (!n.at) left++; }
+  }
+  let posts = old?.posts || [];
+  try { posts = readPosts(await read(`/course/${c.id}/feed?page=0`)); } catch (e) { if (e instanceof AuthError || e instanceof ReadStopped) throw e; }
+  return {v: CLASS_VER, id: String(c.id), kid: String(kid.id), t: c.title, at: now, left, tree, posts};
+}
+// The child's home feed: posts from the school and its groups, and from classes whose own feed doesn't show them.
+async function readHomeFeed(kid){ const out = []; for (const p of [0, 1]) { try { out.push(...readPosts(await get(`/home/feed?page=${p}&children=${encodeURIComponent(kid.id)}`))); } catch (e) { if (e instanceof AuthError) throw e; } } return out.filter((x, i) => out.findIndex(y => y.b === x.b) === i); }
 
 /* ---------- compare with the last check

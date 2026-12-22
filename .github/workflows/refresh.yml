@@ -11,12 +11,12 @@ on:
 permissions:
   contents: write
   pages: write
-concurrency:
-  group: refresh
-  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
+    concurrency:
+      group: refresh
+      cancel-in-progress: false
     timeout-minutes: 8
     steps:
       - name: Get the files
@@ -48,4 +48,47 @@ jobs:
           git -c user.name=refresh -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Update"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH" | base64 -w0)"
           git -c http.https://github.com/.extraheader="$auth" push -q origin HEAD:main || { git -c http.https://github.com/.extraheader="$auth" pull -q --rebase --unshallow origin main && git -c http.https://github.com/.extraheader="$auth" push -q origin HEAD:main; }
+          curl -sS -o /dev/null -w 'Pages: %{http_code}\n' -X POST -H "Authorization: Bearer $GH" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages/builds"
+  # Folders, files, links and directions of every class: at most once a day, on its own so that it never holds up the Refresh button.
+  classes:
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: classes
+      cancel-in-progress: false
+    timeout-minutes: 20
+    steps:
+      - name: Get the files
+        env:
+          GH: ${{ github.token }}
+        run: |
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH" | base64 -w0)" clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" site
+      - name: Install
+        working-directory: site/check
+        run: node -v && npm ci --ignore-scripts --silent
+      - name: Read class pages
+        working-directory: site/check
+        env:
+          SCHOOLOGY_EMAIL: ${{ secrets.SCHOOLOGY_EMAIL }}
+          SCHOOLOGY_PASSWORD: ${{ secrets.SCHOOLOGY_PASSWORD }}
+          REFRESH_KEY: ${{ secrets.REFRESH_KEY }}
+        run: node classes.mjs
+      # The sign-in state is saved only when it is paused: a good one is the other job's to write.
+      - name: Save
+        if: ${{ !cancelled() }}
+        working-directory: site
+        env:
+          GH: ${{ github.token }}
+        run: |
+          git add check/classes.bin a/classes.json g/classes.json m/classes.json 2>/dev/null || git add check/classes.bin 2>/dev/null || true
+          if grep -q '"paused"' check/state.json; then git add check/state.json; fi
+          if git diff --cached --quiet; then echo "Nothing to save."; exit 0; fi
+          git -c user.name=refresh -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Update"
+          git checkout -q -- .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH" | base64 -w0)"
+          for i in 1 2 3; do
+            git -c http.https://github.com/.extraheader="$auth" push -q origin HEAD:main && break
+            git -c http.https://github.com/.extraheader="$auth" fetch -q --unshallow origin main || git -c http.https://github.com/.extraheader="$auth" fetch -q origin main
+            git -c user.name=refresh -c user.email=41898282+github-actions[bot]@users.noreply.github.com rebase -q -X theirs FETCH_HEAD
+          done
           curl -sS -o /dev/null -w 'Pages: %{http_code}\n' -X POST -H "Authorization: Bearer $GH" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages/builds"

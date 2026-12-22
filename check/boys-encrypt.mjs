@@ -60,6 +60,19 @@ export async function putNames(names, snap, repo){
   }
   return n;
 }
+// Class pages (folders, links, directions, posts), scrambled into each page's classes.json. docs = {'class-<id>': …, 'school-<child>': …}; each boy's page gets only his own.
+// A page is written only when every one of its classes has been read, so a half-finished read never hides what was there.
+export async function putClasses(docs, snap, repo){
+  const kids = inOrder(snap); let n = 0;
+  for (const s of [...SLOTS, BOTH]) {
+    const f = path.join(repo, s.dir, 'grades.json'); if (!fs.existsSync(f)) continue;
+    const {pub} = JSON.parse(fs.readFileSync(f, 'utf8')), mine = s === BOTH ? kids : [kids[s.nth]], ids = mine.flatMap(k => k.courses.map(c => 'class-' + c.id));
+    if (!ids.length || ids.some(i => !docs[i])) continue;
+    const own = Object.fromEntries([...ids, ...mine.map(k => 'school-' + k.id)].filter(i => docs[i]).map(i => [i, docs[i]]));
+    fs.writeFileSync(path.join(repo, s.dir, 'classes.json'), JSON.stringify({v: 1, pub, box: await seal(pub, gzipSync(JSON.stringify(own)), 'classes')})); n++;
+  }
+  return n;
+}
 // Accepts a plain JSON file or a saved db_get answer (one JSON object per line, the document in "data").
 export function readDoc(f){
   const t = fs.readFileSync(f, 'utf8');
