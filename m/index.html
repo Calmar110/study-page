@@ -266,6 +266,7 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
 .p-red{background:var(--redbg);color:var(--red)}.p-gold{background:var(--amberbg);color:var(--amber)}.p-green{background:var(--goodbg);color:var(--good)}.p-blue{background:light-dark(#e3e9f5,#1b2747);color:light-dark(#1f3c78,#aec0e8)}
 .p-line{background:none;border-color:var(--rule);color:var(--soft)}.p-solid{background:var(--ink);color:var(--card)}
 .mats .xrow{border:0;padding:0 0 4px 24px}#classInfo .xf,#recapBody .xf{list-style:none;padding:0;margin:4px 0 0}
+.due{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--amberbg);color:var(--amber);font-weight:600}
 .xf .pill{margin:3px 8px 3px 0}
 #classInfo{overflow-wrap:anywhere}#classInfo .xt td{white-space:normal}
 .fd{margin:0;padding:4px 0 8px;font-size:14px;color:var(--soft);white-space:pre-line}
@@ -1019,8 +1020,8 @@ function insideHTML(n, d){
 // One table row per item: what kind it is, its name, and where a link goes or when work is due.
 function matHTML(n, d){
   const inside = insideHTML(n, d);
-  const more = [n.due ? 'Due ' + n.due.replace(/, \d{4}/, '') : /^http/.test(n.u || '') ? siteOf(n.u) : '', n.u ? '' : 'Locked by the teacher'].filter(Boolean).join(', ');
-  return `<tr><td>${pill(pillKind(n.y, n.u, n.v, n.t))}</td><td><div class="mt">${outLink(n.t, goTo(n.u, d.id, d.kid))}</div>${more ? `<div class="ms onphone">${esc(more)}</div>` : ''}${inside ? `<details data-f="${esc(n.i)}"${openFolders.has(n.i) ? ' open' : ''}><summary>${icon('chev')}Show what's inside</summary><div class="xrow">${inside}</div></details>` : ''}</td><td>${esc(more)}</td></tr>`;
+  const more = [n.due ? `<span class="due">Due ${esc(n.due.replace(/, \d{4}/, ''))}</span>` : /^http/.test(n.u || '') ? esc(siteOf(n.u)) : '', n.u ? '' : 'Locked by the teacher'].filter(Boolean).join(' ');
+  return `<tr><td>${pill(pillKind(n.y, n.u, n.v, n.t))}</td><td><div class="mt">${outLink(n.t, goTo(n.u, d.id, d.kid))}</div>${more ? `<div class="ms onphone">${more}</div>` : ''}${inside ? `<details data-f="${esc(n.i)}"${openFolders.has(n.i) ? ' open' : ''}><summary>${icon('chev')}Show what's inside</summary><div class="xrow">${inside}</div></details>` : ''}</td><td>${more}</td></tr>`;
 }
 function folderHTML(n, d){
   const c = countItems(n.k);
