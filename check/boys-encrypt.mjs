@@ -38,15 +38,27 @@ export async function build(snap, keys, out){
   const slots = keys.m?.pub && keys.m.priv?.ct ? [...SLOTS, BOTH] : SLOTS;
   if (new Set(slots.map(s => keys[s.dir].pub)).size !== slots.length) throw new Error('Two pages have the same key. Nothing was written.');
   const files = [];
-  for (const s of slots) { const k = keys[s.dir]; files.push([s.dir, {v: 2, repo: REPO, pub: k.pub, priv: k.priv, refresh: k.refresh || null, z: 1, grades: await seal(k.pub, gzipSync(JSON.stringify(s === BOTH ? forBoth(snap) : forOne(snap, s))), 'grades')}]); }
+  for (const s of slots) { const k = keys[s.dir]; files.push([s.dir, {v: 2, repo: REPO, pub: k.pub, priv: k.priv, refresh: k.refresh || null, names: k.names || null, z: 1, grades: await seal(k.pub, gzipSync(JSON.stringify(s === BOTH ? forBoth(snap) : forOne(snap, s))), 'grades')}]); }
   for (const [d, f] of files) { fs.mkdirSync(path.join(out, d), {recursive: true}); fs.writeFileSync(path.join(out, d, 'grades.json'), JSON.stringify(f)); }
   return files.length;
 }
 // The keys already on the pages: a public key, plus a private key and token that only the passcode opens. A normal check needs nothing else.
 export function keysOnPages(repo){
   const keys = {};
-  for (const {dir} of [...SLOTS, BOTH]) { const f = path.join(repo, dir, 'grades.json'); if (fs.existsSync(f)) { const {pub, priv, refresh} = JSON.parse(fs.readFileSync(f, 'utf8')); keys[dir] = {pub, priv, refresh}; } }
+  for (const {dir} of [...SLOTS, BOTH]) { const f = path.join(repo, dir, 'grades.json'); if (fs.existsSync(f)) { const {pub, priv, refresh, names} = JSON.parse(fs.readFileSync(f, 'utf8')); keys[dir] = {pub, priv, refresh, ...(names && {names})}; } }
   return keys;
+}
+// Teachers' names, scrambled for each page and carried along by every later check. names = {class id: name}; each boy's page gets only his classes.
+export async function putNames(names, snap, repo){
+  const kids = inOrder(snap), only = ks => Object.fromEntries(ks.flatMap(k => k.courses).filter(c => names[c.id]).map(c => [c.id, names[c.id]]));
+  let n = 0;
+  for (const s of [...SLOTS, BOTH]) {
+    const f = path.join(repo, s.dir, 'grades.json'); if (!fs.existsSync(f)) continue;
+    const page = JSON.parse(fs.readFileSync(f, 'utf8'));
+    page.names = await seal(page.pub, JSON.stringify(only(s === BOTH ? kids : [kids[s.nth]])), 'names');
+    fs.writeFileSync(f, JSON.stringify(page)); n++;
+  }
+  return n;
 }
 // Accepts a plain JSON file or a saved db_get answer (one JSON object per line, the document in "data").
 export function readDoc(f){

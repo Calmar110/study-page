@@ -95,31 +95,6 @@ function readEvents(src){
   });
 }
 
-// Attendance page: read-only. Its layout isn't documented, so this looks for rows with a date and a status
-// (absent, tardy, left early) inside the page's attendance area, and ignores everything else.
-function readAttendance(src){
-  const d = html(src);
-  const scope = [...(d.body ? d.body.querySelectorAll('*') : [])].filter(el => /attendance/i.test((el.id || '') + ' ' + (el.getAttribute('class') || '')) && !el.closest('header, nav, #header, [role=navigation], .site-navigation'));
-  const rowsIn = scope.flatMap(b => [...b.querySelectorAll('tr, li')]).filter(r => !r.querySelector('tr, li'));
-  if (!rowsIn.length) return {found: false, records: []};
-  const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
-  const dateIn = s => {
-    let m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-    if (m) return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], m[1] - 1, +m[2]).getTime();
-    m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i);
-    return m ? new Date(+m[3], MON[m[1].toLowerCase()], +m[2]).getTime() : null;
-  };
-  const seen = new Set(), records = [];
-  for (const row of rowsIn) {
-    const t = row.children.length ? [...row.children].map(txt).filter(Boolean).join(' ') : txt(row), day = dateIn(t);
-    if (!day || !/\b(absent|absence|tardy|late|left early|early dismissal|excused)\b/i.test(t)) continue;
-    const s = /\b(tardy|late)\b/i.test(t) ? 'Tardy' : /left early|early dismissal/i.test(t) ? 'Left early' : 'Absent';
-    const key = day + s + t; if (seen.has(key)) continue; seen.add(key);
-    records.push({d: day, s, ex: /\bexcused\b/i.test(t) && !/\bunexcused\b/i.test(t), n: t.length > 90 ? t.slice(0, 87) + '…' : t});
-  }
-  return {found: true, records: records.sort((a, b) => b.d - a.d).slice(0, 200)};
-}
-
 async function fetchAll(progress){
   progress('Opening Schoology');
   const children = readChildren(await get('/parent/home'));
@@ -132,10 +107,7 @@ async function fetchAll(progress){
     const up = readEvents(await get('/parent/home')).filter(e => !e.overdueBox);
     let od = [];
     try { const j = JSON.parse(await get('/iapi/parent/overdue_submissions/' + encodeURIComponent(ch.id))); od = readEvents(j?.body?.html || ''); } catch (e) { if (e instanceof AuthError) throw e; }
-    // A missing or unreadable attendance page never stops the grades from loading.
-    let attendance;
-    try { attendance = readAttendance(await get('/parent/grades_attendance/attendance')); } catch { attendance = {error: true, found: false, records: []}; }
-    const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, attendance, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
+    const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
     const linkFor = it => `https://${host}/course/${it.section}/preview/${ch.id}/parent?url=assignment/${it.id}`;
     const seenDue = new Set(), seenMiss = new Set();
     // Missing: Schoology's own overdue list, plus anything marked Missing in the gradebook.

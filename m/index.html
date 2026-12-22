@@ -233,6 +233,20 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(24,33,58,.14)}
 
+/* One tab per class */
+.ctabs{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 16px}
+.ctabs button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--soft);font-weight:600;font-size:14px;white-space:nowrap;flex:none;transition:background-color .15s,color .15s}
+.ctabs button:hover{color:var(--ink);background:var(--panel)}
+.ctabs button[aria-pressed=true]{background:var(--kid);border-color:var(--kid);color:#fff}
+.ctabs button b{font:500 14px/1 var(--head)}
+.ctabs button[aria-pressed=true] b{color:inherit}
+#teacher{font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px;margin-top:2px}#teacher[hidden]{display:none}#teacher .linkbtn{margin:-10px 0;padding:0;font-size:14px}#teacherForm{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#teacherForm input{width:220px;height:40px}#teacherForm .copy{height:40px;border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:0 14px;font-size:14px;font-weight:600}#teacherForm .linkbtn{margin:0;padding:0 8px}
+.cnote{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.ctable td{white-space:normal}
+.ctable td:last-child,.ctable th:last-child{padding-right:0}
+#cGraded .arow{padding:8px 10px}
+@media(max-width:760px){.ctabs{flex-wrap:nowrap;overflow-x:auto;margin:-6px -16px 14px;padding:0 16px 2px;scrollbar-width:none}.ctabs::-webkit-scrollbar{display:none}.ctabs button{min-height:44px}}
+
 /* Calendar */
 .cal{padding:16px 20px 20px}
 .calbar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:12px}
@@ -311,15 +325,13 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
   table{font-size:14px}th,td{padding:12px 8px}
 }
 @media(max-width:430px){.av{display:none}.tab{padding:4px 12px}}
-/* Trends, missing-work cost, tests, attendance, weekly recap, alert settings */
+/* Trends, missing-work cost, tests, weekly recap, alert settings */
 .trend{font:600 13px/1 "Source Sans 3",sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
 .trend.up{color:var(--good)}.trend.down{color:var(--red)}.trend.flat{color:var(--faint)}
 .spark{width:56px;height:18px;flex:none;overflow:visible}
 .spark path{fill:none;stroke:var(--kidink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .spark circle{fill:var(--kidink)}
 .ct2 .cost{color:var(--red);font-weight:600}
-.att-sum{display:flex;flex-wrap:wrap;gap:4px 24px;margin:4px 0 8px;font-size:15px;color:var(--soft)}
-.att-sum b{font:500 18px/1.2 var(--head);color:var(--ink);margin-right:4px}
 .empty.info .ico{color:var(--faint)}
 .xtra{padding:16px 20px 20px}
 .xtra .rhead{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
@@ -418,15 +430,17 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
   <div class="summary" id="summary">
     <div>
       <h1 id="headline">Loading grades…</h1>
+      <div id="teacher" hidden></div>
       <p id="subline"></p>
       <div class="facts" id="facts"></div>
     </div>
     <a class="avg" id="avg" href="#classes"></a>
   </div>
   <div class="viewbar">
-    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="record" aria-pressed="false">Report card &amp; attendance</button></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="record" aria-pressed="false">Report card</button></div>
     
   </div>
+  <div class="ctabs" id="classTabs" role="group" aria-label="Classes"></div>
 
   <div class="grid" id="grid">
     <div class="col">
@@ -459,10 +473,10 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
       <h2>Report card</h2>
       <div class="scroll" id="reportTable"></div>
     </section>
-    <section class="panel" id="attSec">
-      <h2>Attendance <span class="ct" id="attCt"></span></h2>
-      <div id="attBody"></div>
-    </section>
+  </div>
+  <div class="grid" id="classView" hidden>
+    <div class="col" id="classMain"></div>
+    <div class="panel side" id="classSide"></div>
   </div>
   <section class="panel cal" id="cal" hidden>
     <div class="calbar">
@@ -540,6 +554,9 @@ const openCourses = new Set();
 // Class-grade history for the trend arrows, kept in its own document so a cloud check never overwrites it.
 // Shape: {last, k: {kidId: {courseId: [{t, g, p}, ...]}}}
 const HIST = 'family/history';
+// Teachers' names by class, typed in by the owner: Schoology doesn't show parents who teaches a class.
+const TEACHERS = 'family/teachers';
+let teachers = {}, namingId = '';
 let hist = null, histReady = false, sampleHist = null;
 // Which changes pop up as Mac notifications. Everything still shows in the New list.
 const ALERT_DEFAULTS = {missing: true, low: true, lowAt: 70, cls: true, clsAt: 80, comment: true, grades: false, assign: false, weekly: true};
@@ -588,18 +605,9 @@ function newsHTML(n){
 const emptyHTML = msg => `<div class="empty">${icon('check')}${esc(msg)}</div>`;
 function freshness(t){ const f = $('fresh'); if (!f) return; f.className = !t ? 'none' : Date.now() - t > 2 * 36e5 ? 'old' : ''; }
 let lastKid = -1;
-
-function render(){
-  renderTabs();
-  $('stamp').textContent = stampText(data?.updatedAt); freshness(data?.updatedAt);
-  document.body.classList.toggle('is-sample', sample);
-  const k = kids()[kidIx];
-  if (!k) {
-    $('headline').textContent = 'No grades loaded yet';
-    $('subline').textContent = '';
-    ['courseList', 'reportTable', 'newList', 'missList', 'dueList', 'avg', 'facts', 'calBody'].forEach(id => $(id).innerHTML = '');
-    return;
-  }
+const fact = (href, dot, n, label) => `<a class="fact${dot === 'm' && n ? ' m' : ''}" href="#${href}"><i class="sd ${n ? dot : 'ok'}" aria-hidden="true"></i><b>${n}</b><span>${label}</span></a>`;
+// The sentence, counts and average for all of one son's classes. A class tab puts its own in the same place.
+function renderSummary(k){
   const now = Date.now(), week = sod(now) + 7 * DAY;
   const miss = k.missing || [], due = (k.due || []).filter(d => d.due >= now).sort((a, b) => a.due - b.due);
   const thisWeek = due.filter(d => d.due < week).length;
@@ -614,11 +622,24 @@ function render(){
   const low = (k.courses || []).filter(c => pct(c) != null && pct(c) < 80).map(c => c.title);
   $('subline').textContent = low.length ? `Keep an eye on ${low.join(', ')}` : graded.length ? 'Every class is at 80% or higher' : '';
   const nNew = newsFor(k).length, tests = testsAhead(k);
-  const costs = new Map((k.courses || []).map(c => [c.id, costOf(c)])), costByTitle = new Map((k.courses || []).map(c => [c.title, costs.get(c.id)]));
-  const fact = (href, dot, n, label) => `<a class="fact${dot === 'm' && n ? ' m' : ''}" href="#${href}"><i class="sd ${n ? dot : 'ok'}" aria-hidden="true"></i><b>${n}</b><span>${label}</span></a>`;
   $('facts').innerHTML = [fact('missSec', 'm', miss.length, 'missing'), fact('dueSec', 's', thisWeek, 'due this week'), fact('testSec', 's', tests.length, tests.length === 1 ? 'test this week' : 'tests this week'), fact('newSec', 'n', nNew, 'new since you last looked')].join('');
   $('avg').innerHTML = avg == null ? '' : `<span class="fig">${avg.toFixed(1)}<small>%</small></span><span class="lt ${tier(avg)}" aria-label="Letter grade ${letter(avg)}">${letter(avg)}</span><span class="cap">Average across ${plural(graded.length, 'class', 'classes')}</span>`;
-  $('avg').hidden = avg == null;
+  $('avg').hidden = avg == null; $('avg').setAttribute('href', '#classes');
+}
+
+function render(){
+  renderTabs();
+  $('stamp').textContent = stampText(data?.updatedAt); freshness(data?.updatedAt);
+  document.body.classList.toggle('is-sample', sample);
+  const k = kids()[kidIx];
+  if (!k) {
+    $('headline').textContent = 'No grades loaded yet';
+    $('subline').textContent = '';
+    ['courseList', 'reportTable', 'newList', 'missList', 'dueList', 'avg', 'facts', 'calBody', 'classTabs', 'classMain', 'classSide'].forEach(id => $(id).innerHTML = '');
+    return;
+  }
+  const now = Date.now(), miss = k.missing || [], due = (k.due || []).filter(d => d.due >= now).sort((a, b) => a.due - b.due), tests = testsAhead(k);
+  const costs = new Map((k.courses || []).map(c => [c.id, costOf(c)])), costByTitle = new Map((k.courses || []).map(c => [c.title, costs.get(c.id)]));
   if (lastKid !== kidIx) { lastKid = kidIx; const v = $('view'); v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim'); }
 
   // Classes
@@ -656,11 +677,6 @@ function render(){
   // Tests this week
   $('testCt').textContent = tests.length || '';
   $('testList').innerHTML = tests.length ? tests.map(e => { const diff = Math.round((sod(e.d) - sod(now)) / DAY); return itemHTML(diff <= 1 ? 'soon' : '', e.t, e.c, whenShort(e.d), diff >= 2 ? `in ${diff} days` : '', e.u); }).join('') : emptyHTML('No tests or quizzes in the next 7 days');
-
-  // Attendance
-  const recs = k.attendance?.records || [];
-  $('attCt').textContent = recs.length || '';
-  $('attBody').innerHTML = attHTML(k);
 
   // Due, grouped by day
   $('dueCt').textContent = due.length || '';
@@ -763,20 +779,6 @@ function whenShort(t){
   return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : new Date(t).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
 }
 
-/* ---------- attendance ---------- */
-function attHTML(k){
-  const a = k.attendance;
-  const note = msg => `<div class="empty info">${icon('info')}${esc(msg)}</div>`;
-  if (!a) return note('Attendance shows up after the next check.');
-  if (a.error) return note('Schoology didn\'t show an attendance page for this account.');
-  if (!a.found) return note(`Schoology doesn't list attendance for ${k.first}. The school may keep it in another system.`);
-  const recs = a.records || [];
-  if (!recs.length) return emptyHTML('No absences or tardies on Schoology\'s attendance page');
-  const abs = recs.filter(r => r.s === 'Absent'), exc = abs.filter(r => r.ex).length, tar = recs.filter(r => r.s === 'Tardy').length, left = recs.filter(r => r.s === 'Left early').length;
-  const sum = [`<span><b>${abs.length}</b>${abs.length === 1 ? 'absence' : 'absences'}${exc ? ` (${exc} excused)` : ''}</span>`, `<span><b>${tar}</b>${tar === 1 ? 'tardy' : 'tardies'}</span>`, left ? `<span><b>${left}</b>left early</span>` : ''].join('');
-  return `<div class="att-sum">${sum}</div>` + recs.slice(0, 8).map(r => itemHTML(r.s === 'Absent' && !r.ex ? 'miss' : r.s === 'Absent' ? '' : 'soon', r.s + (r.ex ? ' (excused)' : ''), r.n || '', shortDate(r.d), new Date(r.d).toLocaleDateString([], {weekday: 'long'}))).join('');
-}
-
 /* ---------- this week: a recap for one son ---------- */
 function weekData(k){
   const now = Date.now(), from = sod(now) - 6 * DAY, evs = calEvents(k);
@@ -789,8 +791,7 @@ function weekData(k){
     comments: (data?.news || []).filter(n => n.kid === k.id && n.kind === 'comment' && n.at >= from),
     miss: k.missing || [],
     tests: testsAhead(k, 8).filter(e => e.d >= now - 36e5),
-    due: evs.filter(e => e.s === 'up' && e.d >= now && e.d < sod(now) + 8 * DAY && !e.test),
-    att: (k.attendance?.records || []).filter(r => r.d >= from)
+    due: evs.filter(e => e.s === 'up' && e.d >= now && e.d < sod(now) + 8 * DAY && !e.test)
   };
 }
 function evScore(e){ const n = Number(e.g); return !isNaN(n) && e.m ? `${+n.toFixed(2)}/${e.m}` : !isNaN(n) ? `${+n.toFixed(1)}%` : String(e.g); }
@@ -810,7 +811,6 @@ function renderRecap(k){
   html += w.miss.length ? w.miss.map(m => { const c = costs.get(m.course), v = c?.counted ? c.items.get(String(m.id)) ?? c.items.get(m.title) : null; return itemHTML('miss', m.title, m.course + (v >= 0.05 ? ', costing ' + ptsText(v) : ''), m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url); }).join('') : emptyHTML('No missing work');
   html += h3('Next 7 days');
   html += `<p>${w.tests.length ? plural(w.tests.length, 'test or quiz', 'tests and quizzes') : 'No tests or quizzes'} and ${plural(w.due.length, 'other assignment')} due.</p>` + w.tests.map(e => itemHTML('soon', e.t, e.c, whenShort(e.d), '', e.u)).join('');
-  if (k.attendance?.found) { html += h3('Attendance'); html += w.att.length ? w.att.map(r => itemHTML(r.s === 'Absent' && !r.ex ? 'miss' : 'soon', r.s + (r.ex ? ' (excused)' : ''), r.n || '', shortDate(r.d), '')).join('') : '<p>No absences or tardies this week.</p>'; }
   $('recapBody').innerHTML = html;
 }
 function recapText(k){
@@ -820,7 +820,6 @@ function recapText(k){
   lines.push(w.miss.length ? `Missing: ${w.miss.map(m => `${m.title} (${m.course})`).join('; ')}` : 'Missing: none');
   lines.push(w.tests.length ? `Tests and quizzes coming up: ${w.tests.map(e => `${e.t} (${e.c}, ${whenShort(e.d)})`).join('; ')}` : 'No tests or quizzes in the next 7 days');
   lines.push(`Other assignments due in the next 7 days: ${w.due.length}`);
-  if (w.att.length) lines.push(`Attendance this week: ${w.att.map(r => r.s + (r.ex ? ' (excused)' : '') + ' ' + shortDate(r.d)).join('; ')}`);
   return lines.join('\n');
 }
 $('recapCopy').addEventListener('click', async () => {
@@ -837,6 +836,97 @@ function weeklyCheck(){
   const body = kids().map(k => { const w = weekData(k); return `${k.first}: ${w.avg != null ? w.avg.toFixed(1) + '% average, ' : ''}${w.miss.length} missing, ${plural(w.tests.length, 'test')} this coming week`; }).join('\n');
   desktop.notification.show({body: ('Weekly recap\n' + body).slice(0, 300)}).catch(() => {});
 }
+
+/* ---------- one tab per class: everything about that class and nothing else ---------- */
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+const classById = (k, id) => (k?.courses || []).find(c => String(c.id) === String(id)) || null;
+function renderClassTabs(k, c){
+  const box = $('classTabs'), was = box.scrollLeft;
+  box.innerHTML = (k.courses || []).map(x => {
+    const p = pct(x), m = (k.missing || []).filter(i => sameName(i.course, x.title)).length;
+    return `<button type="button" data-c="${esc(x.id)}" aria-pressed="${x === c}">${m ? '<i class="sd m" aria-hidden="true"></i>' : ''}${esc(x.title)}${p != null ? `<b class="${tier(p)}">${Math.round(p)}%</b>` : ''}${m ? `<span class="visually-hidden">, ${m} missing</span>` : ''}</button>`;
+  }).join('');
+  box.scrollLeft = was;
+  const on = c && box.querySelector('[aria-pressed=true]');
+  if (on && box.scrollWidth > box.clientWidth) { const l = on.offsetLeft; if (l < box.scrollLeft + 16 || l + on.offsetWidth > box.scrollLeft + box.clientWidth - 16) box.scrollLeft = l - 40; }
+}
+function classWork(k, c){
+  const mine = x => sameName(x.course, c.title), now = Date.now(), evs = calEvents(k).filter(e => sameName(e.c, c.title));
+  // Graded work: the class's own list, which has the comments, plus older items that only the calendar list still holds.
+  const done = (c.assignments || []).map(a => ({...a})), ids = new Set(done.map(a => String(a.id))), names = new Set(done.map(a => a.title + '|' + sod(a.at || 0)));
+  for (const a of k.all || []) if (sameName(a.c, c.title) && (a.x || (a.g != null && a.g !== '')) && !(a.id && ids.has(String(a.id))) && !names.has(a.t + '|' + sod(a.d || 0))) done.push({id: a.id, title: a.t, grade: a.g, max: a.m, at: a.d, exception: a.x, exText: a.x === 3 ? 'Missing' : a.x === 2 ? 'Incomplete' : 'Excused'});
+  return {
+    miss: (k.missing || []).filter(mine).sort((a, b) => b.due - a.due),
+    up: evs.filter(e => e.s === 'up'),
+    tests: testsAhead(k).filter(e => sameName(e.c, c.title)),
+    week: (k.due || []).filter(d => mine(d) && d.due >= now && d.due < sod(now) + 7 * DAY).length,
+    wait: (k.pastDue || []).filter(mine),
+    news: newsFor(k).filter(mine),
+    done: done.sort((a, b) => (b.at || 0) - (a.at || 0))
+  };
+}
+function gradedRow(c, a){
+  const g = Number(a.grade), p = !a.exception && a.max && a.grade != null && a.grade !== '' && !isNaN(g) ? g / a.max * 100 : null;
+  const sub = [a.at ? 'Due ' + shortDate(a.at) : '', c.cats?.[a.cat]?.t || '', a.period && a.period !== c.period ? a.period : ''].filter(Boolean).join(', ');
+  return `<div class="arow"><div>${esc(a.title)}<div class="d">${esc(sub)}</div>${a.comment ? '<div class="q">Teacher comment: ' + esc(a.comment) + '</div>' : ''}</div><div class="s">${a.exception === 3 ? '<span class="t-d">Missing</span>' : a.exception ? esc(a.exText || 'Excused') : gradeHTML(a.grade, a.max)}${p != null ? `<div class="d">${+p.toFixed(1)}%</div>` : ''}</div></div>`;
+}
+const canName = () => false; // only the main app can change names
+function teacherHTML(c){
+  const n = sample ? 'Sample Teacher' : teachers[c.id];
+  if (namingId === String(c.id)) return `<form id="teacherForm"><label class="visually-hidden" for="teacherName">Teacher's name for ${esc(c.title)}</label><input type="text" id="teacherName" maxlength="80" autocomplete="off" placeholder="Teacher's name" value="${esc(n || '')}"><button type="submit" class="copy">Save</button><button type="button" class="linkbtn" data-t="cancel">Cancel</button></form>`;
+  return (n ? `<span>Teacher: ${esc(n)}</span>` : '') + (canName() ? `<button type="button" class="linkbtn" data-t="edit">${n ? 'Edit' : 'Add teacher\'s name'}</button>` : '');
+}
+$('teacher').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'), c = classById(kids()[kidIx], classId); if (!b || !c) return;
+  namingId = b.dataset.t === 'edit' ? String(c.id) : ''; $('teacher').innerHTML = teacherHTML(c);
+  if (namingId) $('teacherName').focus();
+});
+$('teacher').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = namingId, n = $('teacherName').value.replace(/\s+/g, ' ').trim(), names = {...teachers};
+  if (n) names[id] = n; else delete names[id];
+  const go = e.target.querySelector('[type=submit]'); go.disabled = true;
+  try { await db.doc(TEACHERS).set({names}); teachers = names; namingId = ''; applyView(kids()[kidIx]); toast('Saved.'); }
+  catch { go.disabled = false; toast('Couldn\'t save the name. Try again.'); }
+});
+function renderClass(k, c){
+  const w = classWork(k, c), p = pct(c), t = trendFor(k, c), cost = costOf(c);
+  // Summary
+  const parts = [];
+  if (w.miss.length) parts.push(plural(w.miss.length, 'missing assignment'));
+  parts.push(w.week ? `${w.week} due this week` : 'nothing due this week');
+  $('headline').textContent = $('headline').title = `${c.title} has ${parts.join(' and ')}`;
+  if (namingId !== String(c.id) || !$('teacherName')) { namingId = ''; $('teacher').innerHTML = teacherHTML(c); }
+  $('subline').textContent = [t ? trendWords(t) : '', cost?.counted && cost.total >= 0.05 ? `Missing work costs ${ptsText(cost.total)}` : ''].filter(Boolean).join('. ');
+  $('facts').innerHTML = [fact('cMiss', 'm', w.miss.length, 'missing'), fact('cUp', 's', w.week, 'due this week'), fact('cUp', 's', w.tests.length, w.tests.length === 1 ? 'test this week' : 'tests this week'), fact('cNew', 'n', w.news.length, 'new since you last looked')].join('');
+  $('avg').hidden = c.grade == null || c.grade === '';
+  $('avg').innerHTML = `<span class="fig">${p != null ? p.toFixed(1) + '<small>%</small>' : esc(c.grade)}</span>${p != null ? `<span class="lt ${tier(p)}" aria-label="Letter grade ${letter(p)}">${letter(p)}</span>` : ''}<span class="cap">${esc(c.period && c.period !== 'Course grade' ? c.period + ' grade' : 'Class grade')}</span>`;
+  $('avg').setAttribute('href', '#cGraded');
+
+  // Main column: graded work, how the grade adds up, report card
+  const sec = (id, title, n, body) => `<section class="panel" id="${id}"><h2>${esc(title)}${n ? ` <span class="ct">${n}</span>` : ''}</h2>${body}</section>`;
+  const first = w.done.slice(0, 15), rest = w.done.slice(15);
+  let html = sec('cGraded', 'Graded assignments', w.done.length, `<div>${first.map(a => gradedRow(c, a)).join('') || emptyHTML('No graded assignments yet')}${rest.length ? `<details class="past"><summary>${icon('chev')}${plural(rest.length, 'older assignment')}</summary>${rest.map(a => gradedRow(c, a)).join('')}</details>` : ''}</div>`);
+  const inPeriod = (c.assignments || []).filter(a => a.cat && c.cats?.[a.cat] && (!a.period || a.period === c.period)), cats = [...new Set(inPeriod.map(a => String(a.cat)))].map(id => ({...c.cats[id], n: inPeriod.filter(a => String(a.cat) === id).length}));
+  if (cats.length) {
+    const weighted = cats.some(x => x.w > 0);
+    html += sec('cCats', 'What makes up the grade', 0, `<div class="scroll"><table class="ctable"><thead><tr><th>Category</th>${weighted ? '<th>Counts for</th>' : ''}<th>Assignments</th><th>Grade</th></tr></thead><tbody>${cats.map(x => `<tr><td>${esc(x.t)}</td>${weighted ? `<td>${x.w > 0 ? x.w + '%' : '–'}</td>` : ''}<td>${x.n}</td><td><b>${gradeHTML(x.g)}</b></td></tr>`).join('')}</tbody></table></div>`);
+  }
+  const row = (k.report?.rows || []).find(r => sameName(r.title, c.title)), cols = (k.report?.cols || []).filter(x => row?.cells?.[x.id]);
+  if (cols.length) html += sec('cReport', 'Report card', 0, `<div class="scroll"><table class="ctable"><thead><tr><th>Grading period</th><th>Grade</th></tr></thead><tbody>${cols.map(x => { const v = row.cells[x.id]; return `<tr><td>${esc(x.title)}${v.c ? `<div class="cnote">Teacher comment: ${esc(v.c)}</div>` : ''}</td><td><b>${gradeHTML(v.g)}</b></td></tr>`; }).join('')}</tbody></table></div>`);
+  $('classMain').innerHTML = html;
+
+  // Side column: what needs attention
+  const side = (id, title, n, body) => `<section id="${id}"><h2>${esc(title)}${n ? ` <span class="ct">${n}</span>` : ''}</h2><div>${body}</div></section>`;
+  let up = '', last = '';
+  for (const e of w.up) { const l = dayLabel(e.d); if (l !== last) { up += `<div class="day">${esc(l)}</div>`; last = l; } up += rowHTML({...e, c: ''}); }
+  $('classSide').innerHTML =
+    side('cMiss', 'Missing', w.miss.length, w.miss.map(m => { const v = cost?.counted ? cost.items.get(String(m.id)) ?? cost.items.get(m.title) : null; return itemHTML('miss', m.title, v >= 0.05 ? 'Costing ' + ptsText(v) : '', m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url); }).join('') || emptyHTML('No missing work')) +
+    side('cUp', 'Coming up', w.up.length, up || emptyHTML('Nothing coming up')) +
+    (w.wait.length ? side('cWait', 'Waiting for a grade', w.wait.length, w.wait.map(x => itemHTML('', x.title, '', 'Not graded yet', 'Was due ' + shortDate(x.due), x.url)).join('')) : '') +
+    side('cNew', 'New', w.news.length, w.news.map(newsHTML).join('') || emptyHTML('Nothing new since you last looked'));
+}
+$('classTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; classId = b.dataset.c; try { localStorage.setItem('gb.class', classId); } catch {} setView('class'); });
 
 /* ---------- light / dark switch ---------- */
 const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches ? document.documentElement.dataset.theme !== 'light' : document.documentElement.dataset.theme === 'dark';
@@ -860,8 +950,8 @@ paintTheme();
 /* ---------- calendar ---------- */
 const TEST_RE = /\b(tests?|quiz(zes)?|exams?|midterms?|finals?|assessments?)\b/i;
 const VIEWS = ['overview', 'calendar', 'week', 'record'];
-let view = 'overview', calMode = 'month', calAt = sod(Date.now()), calFilter = 'all';
-try { const v = localStorage.getItem('gb.view'); if (VIEWS.includes(v)) view = v; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
+let view = 'overview', classId = '', calMode = 'month', calAt = sod(Date.now()), calFilter = 'all';
+try { const v = localStorage.getItem('gb.view'); if (VIEWS.includes(v) || v === 'class') view = v; classId = localStorage.getItem('gb.class') || ''; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
 if (VIEWS.includes(location.hash.slice(1))) view = location.hash.slice(1);
 if (!['month', 'week', 'day', 'list'].includes(calMode)) calMode = 'month';
 
@@ -946,19 +1036,23 @@ function renderCal(k){
 }
 
 function applyView(k){
-  const cal = view === 'calendar', wk = view === 'week';
-  for (const [v, id] of [['overview', 'grid'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = view !== v;
-  for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === view);
+  // A class tab belongs to one son. On the other son's tab, show the overview until a class is picked.
+  const cls = view === 'class' ? classById(k, classId) : null, shown = view === 'class' && !cls ? 'overview' : view;
+  const cal = shown === 'calendar', wk = shown === 'week';
+  if (k) { renderClassTabs(k, cls); if (cls) renderClass(k, cls); else renderSummary(k); }
+  $('classView').hidden = $('teacher').hidden = !cls;
+  for (const [v, id] of [['overview', 'grid'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = shown !== v;
+  for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === shown);
   if (cal && k) renderCal(k);
   if (wk && k) renderRecap(k);
 }
 function setView(v){
   view = v; try { localStorage.setItem('gb.view', v); } catch {}
-  try { history.replaceState(null, '', v === 'overview' ? location.pathname + location.search : '#' + v); } catch {}
+  try { history.replaceState(null, '', v === 'overview' || v === 'class' ? location.pathname + location.search : '#' + v); } catch {}
   applyView(kids()[kidIx]);
 }
 $('viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-$('facts').addEventListener('click', () => { if (view !== 'overview') setView('overview'); });
+$('facts').addEventListener('click', () => { if ($('grid').hidden && $('classView').hidden) setView('overview'); });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.includes(v) && view !== v) setView(v); });
 $('calModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; calMode = b.dataset.m; try { localStorage.setItem('gb.calmode', calMode); } catch {} renderCal(kids()[kidIx]); });
 const shiftCal = dir => { calAt = calMode === 'day' ? addDays(calAt, dir) : calMode === 'week' ? addDays(calAt, 7 * dir) : (() => { const d = new Date(monthStart(calAt)); d.setMonth(d.getMonth() + dir); return d.getTime(); })(); renderCal(kids()[kidIx]); };
@@ -1030,6 +1124,7 @@ async function unseal(priv, box, use){
 async function unscramble(f, pass){
   const priv = await openPrivate(f.priv, pass), raw = await unseal(priv, f.grades, 'grades');
   const d = JSON.parse(f.z ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : text(raw));
+  if (f.names) d.teachers = JSON.parse(text(await unseal(priv, f.names, 'names')));
   if (f.refresh) d.refresh = {repo: f.repo, key: text(await unseal(priv, f.refresh, 'refresh'))};
   return d;
 }
@@ -1038,7 +1133,7 @@ async function load(pass, direct){
   if (f.grades.ct === lastCt) return false;
   const d = await unscramble(f, pass);
   if (data && d.updatedAt <= data.updatedAt) return false;
-  lastCt = f.grades.ct; code = pass; data = d; hist = {k: d.history || {}};
+  lastCt = f.grades.ct; code = pass; data = d; teachers = d.teachers || {}; hist = {k: d.history || {}};
   document.body.classList.remove('locked');
   render(); return true;
 }
