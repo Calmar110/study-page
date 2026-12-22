@@ -30,9 +30,9 @@ export function inOrder(snap){
 }
 export function forOne(snap, slot){
   const kid = inOrder(snap)[slot.nth];
-  return {updatedAt: snap.updatedAt, colour: slot.nth, kids: [kid], news: (snap.news || []).filter(n => n.kid === kid.id)};
+  return {updatedAt: snap.updatedAt, colour: slot.nth, kids: [kid], news: (snap.news || []).filter(n => n.kid === kid.id), history: snap.history?.[kid.id] ? {[kid.id]: snap.history[kid.id]} : {}};
 }
-export function forBoth(snap){ return {updatedAt: snap.updatedAt, kids: inOrder(snap), news: snap.news || []}; }
+export function forBoth(snap){ return {updatedAt: snap.updatedAt, kids: inOrder(snap), news: snap.news || [], history: snap.history || {}}; }
 export async function build(snap, keys, out){
   for (const s of SLOTS) if (!keys?.[s.dir]?.pub || !keys[s.dir].priv?.ct) throw new Error('The setup page has no passcode saved for page ' + s.dir + '. Nothing was written.');
   const slots = keys.m?.pub && keys.m.priv?.ct ? [...SLOTS, BOTH] : SLOTS;

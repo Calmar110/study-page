@@ -25,6 +25,18 @@ export const safe = e => e instanceof AuthError || e?.constructor === Error ? e.
 // One automatic check a day: a spare start does nothing when a check worked in the last 3 hours.
 export const recent = (state, now = Date.now()) => now - Date.parse(state.lastSignInAt || 0) < 3 * 36e5;
 
+// One class grade per class per day, for the trend arrows. Same shape as the app's own history.
+export function remember(old, snap){
+  const h = structuredClone(old || {}), day = t => new Date(t).toDateString();
+  for (const k of snap.kids) for (const c of k.courses) {
+    const g = c.grade == null || c.grade === '' ? NaN : Number(c.grade); if (Number.isNaN(g)) continue;
+    const arr = (h[k.id] ||= {})[c.id] ||= [], pt = {t: snap.updatedAt, g: +g.toFixed(2), p: c.period || ''};
+    if (arr.length && day(arr.at(-1).t) === day(pt.t)) arr[arr.length - 1] = pt; else arr.push(pt);
+    arr.splice(0, arr.length - 180);
+  }
+  return h;
+}
+
 export async function run({net, repo, email, password, secret}){
   const stateFile = path.join(repo, 'check', 'state.json'), lastFile = path.join(repo, 'check', 'last.bin');
   const keys = keysOnPages(repo);
@@ -32,8 +44,9 @@ export async function run({net, repo, email, password, secret}){
   // A changed secret only means that nothing is marked as new this once.
   if (fs.existsSync(lastFile)) { try { last = unlock(secret, fs.readFileSync(lastFile)); } catch {} }
   const out = await check({net, email, password, stateFile, appSource: fs.readFileSync(path.join(here, 'reader.txt'), 'utf8'), prevSnap: last && {news: last.news, kids: last.kids}, prevSeen: last?.seen});
-  await build(out.snapshot, keys, repo);
-  fs.writeFileSync(lastFile, lock(secret, {news: out.snapshot.news, seen: out.seen, kids: out.snapshot.kids.map(k => ({id: k.id, courses: k.courses.map(() => 1)}))}));
+  const history = remember(last?.history, out.snapshot);
+  await build({...out.snapshot, history}, keys, repo);
+  fs.writeFileSync(lastFile, lock(secret, {news: out.snapshot.news, seen: out.seen, history, kids: out.snapshot.kids.map(k => ({id: k.id, courses: k.courses.map(() => 1)}))}));
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c-')), {SCHOOLOGY_EMAIL: email, SCHOOLOGY_PASSWORD: password, REFRESH_KEY: secret} = process.env;

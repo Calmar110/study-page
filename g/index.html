@@ -49,6 +49,7 @@ button,summary,a{cursor:pointer;-webkit-tap-highlight-color:transparent}
 a{color:inherit}
 :focus-visible{outline:3px solid #c9a227;outline-offset:2px;border-radius:6px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left))}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 
@@ -309,6 +310,58 @@ input:focus{border-color:var(--kid);outline:none;box-shadow:0 0 0 4px color-mix(
   table{font-size:14px}th,td{padding:12px 8px}
 }
 @media(max-width:430px){.av{display:none}.tab{padding:4px 12px}}
+/* Trends, missing-work cost, tests, attendance, weekly recap, alert settings */
+.trend{font:600 13px/1 "Source Sans 3",sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.trend.up{color:var(--good)}.trend.down{color:var(--red)}.trend.flat{color:var(--faint)}
+.spark{width:56px;height:18px;flex:none;overflow:visible}
+.spark path{fill:none;stroke:var(--kidink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.spark circle{fill:var(--kidink)}
+.ct2 .cost{color:var(--red);font-weight:600}
+.att-sum{display:flex;flex-wrap:wrap;gap:4px 24px;margin:4px 0 8px;font-size:15px;color:var(--soft)}
+.att-sum b{font:500 18px/1.2 var(--head);color:var(--ink);margin-right:4px}
+.empty.info .ico{color:var(--faint)}
+.xtra{padding:16px 20px 20px}
+.xtra .rhead{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.xtra .rhead h2{margin-right:auto}
+.xtra .seg{flex-wrap:wrap}
+.xstamp{margin:6px 0 4px;color:var(--soft);font-size:13px}
+.xrow{padding:10px 0;border-top:1px solid var(--rule)}
+.xrow.m .xh span{color:var(--red)}
+.xh{display:flex;gap:4px 8px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.xh b{color:var(--ink);font-size:15px}
+.xh span{margin-left:auto;white-space:nowrap}
+.xrow p{margin:4px 0 0;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.xrow p.soft{color:var(--soft)}
+.xf{margin:6px 0 0;padding-left:18px;font-size:14px}
+.xf li{margin:2px 0;overflow-wrap:anywhere}
+details.xm{border-top:1px solid var(--rule)}
+details.xm summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;flex-wrap:wrap}
+details.xm summary::-webkit-details-marker{display:none}
+details.xm summary .ico{transition:transform .2s var(--ease)}
+details.xm[open] summary .ico{transform:rotate(90deg)}
+details.xm summary span{color:var(--soft);font-size:13px;margin-left:auto}
+.xi{padding:6px 0 6px 24px;font-size:15px;border-top:1px dashed var(--rule);overflow-wrap:anywhere}
+.xi span:last-child{display:block;font-size:12px;color:var(--soft)}
+.xt{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.xt td{padding:4px 8px 4px 0;border-top:1px solid var(--rule);vertical-align:top}
+.xt td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.xsub{font:500 15px/1.3 var(--head);margin:20px 0 2px;color:var(--soft)}
+.recap{padding:16px 20px 20px}
+.recap .rhead{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.recap .rhead h2{margin-right:auto}
+.recap h3{font:500 15px/1.3 var(--head);margin:20px 0 2px;color:var(--soft)}
+.recap p{margin:4px 0;color:var(--soft);font-size:15px}
+.recap .copy{height:36px;border:1px solid var(--rule);background:var(--card);border-radius:8px;padding:0 12px;font-size:14px;font-weight:600}
+.recap .copy:hover{background:var(--panel)}
+details.alerts{flex-basis:100%;border-top:1px solid var(--rule);padding-top:4px}
+details.alerts summary{font-weight:600;color:var(--soft);min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px}
+details.alerts summary::-webkit-details-marker{display:none}
+details.alerts summary .ico{transition:transform .2s var(--ease)}
+details.alerts[open] summary .ico{transform:rotate(90deg)}
+details.alerts .opts{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));padding:0 0 8px}
+details.alerts label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:400;color:var(--soft);min-height:40px}
+details.alerts input[type=number]{width:60px;height:32px;border:1px solid var(--rule);border-radius:6px;padding:0 6px;background:var(--card);font-size:14px;accent-color:auto}
+@media(max-width:600px){.spark{display:none}.recap{padding:14px 16px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 .tabs{display:none!important}header .brand{margin-right:auto!important}
 @media(max-width:430px){.top{gap:8px!important;flex-wrap:nowrap!important}.stamp{font-size:12px!important;white-space:nowrap}header #refresh{padding:0 10px}}
@@ -371,7 +424,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
     <a class="avg" id="avg" href="#classes"></a>
   </div>
   <div class="viewbar">
-    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button></div>
     
   </div>
 
@@ -385,6 +438,10 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
         <h2>Report card</h2>
         <div class="scroll" id="reportTable"></div>
       </section>
+      <section class="panel" id="attSec">
+        <h2>Attendance <span class="ct" id="attCt"></span></h2>
+        <div id="attBody"></div>
+      </section>
     </div>
     <div class="panel side">
       <section id="newSec">
@@ -394,6 +451,10 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
       <section id="missSec">
         <h2>Missing <span class="ct" id="missCt"></span></h2>
         <div id="missList"></div>
+      </section>
+      <section id="testSec">
+        <h2>Tests this week <span class="ct" id="testCt"></span></h2>
+        <div id="testList"></div>
       </section>
       <section id="dueSec">
         <h2>Due in the next two weeks <span class="ct" id="dueCt"></span></h2>
@@ -412,6 +473,10 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
     </div>
     <div id="calBody"></div>
     <div class="legend" aria-hidden="true"><span><i class="sd n"></i>Upcoming</span><span><i class="sd ok"></i>Graded</span><span><i class="sd m"></i>Missing</span><span><i class="sd"></i>Waiting for a grade</span><span><span class="tg">Test</span>Test or quiz</span></div>
+  </section>
+  <section class="panel recap" id="recap" hidden>
+    <div class="rhead"><h2 id="recapTitle">This week</h2><button type="button" class="copy" id="recapCopy">Copy summary</button></div>
+    <div id="recapBody"></div>
   </section>
   </div>
   <div class="foot" id="foot">
@@ -470,6 +535,14 @@ try { seenAt = JSON.parse(localStorage.getItem('gb.seen') || '{}'); } catch {}
 const desktop = null, updateBadge = () => {};
 let db = null;
 const openCourses = new Set();
+// Class-grade history for the trend arrows, kept in its own document so a cloud check never overwrites it.
+// Shape: {last, k: {kidId: {courseId: [{t, g, p}, ...]}}}
+const HIST = 'family/history';
+let hist = null, histReady = false, sampleHist = null;
+// Which changes pop up as Mac notifications. Everything still shows in the New list.
+const ALERT_DEFAULTS = {missing: true, low: true, lowAt: 70, cls: true, clsAt: 80, comment: true, grades: false, assign: false, weekly: true};
+let alerts = {...ALERT_DEFAULTS};
+try { Object.assign(alerts, JSON.parse(localStorage.getItem('gb.alerts') || '{}')); } catch {}
 
 /* ---------- render ---------- */
 function kids(){
@@ -500,6 +573,16 @@ function itemHTML(cls, title, course, right, sub, url, ic){
   const t = url && /^https:\/\//.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title);
   return `<div class="item ${cls}"><span class="sd ${{miss: 'm', soon: 's', new: 'n'}[cls] || ''}" aria-hidden="true"></span><div class="t">${t}</div><div class="c">${esc(course)}</div><div class="r"><b>${esc(right)}</b><span class="sub">${esc(sub || '')}</span></div></div>`;
 }
+const posted = t => dayLabel(t).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/, m => m[0].toUpperCase() + m.slice(1));
+function newsHTML(n){
+  switch (n.kind) {
+    case 'grade': return itemHTML('new', n.title, n.course, n.detail, 'Grade posted ' + posted(n.at));
+    case 'missing': return itemHTML('miss', n.title, n.course, 'Now missing', n.detail || '');
+    case 'comment': return itemHTML('new', n.title, n.course + ': “' + n.detail + '”', 'Teacher comment', dayLabel(n.at));
+    case 'class': return itemHTML(n.down ? 'miss' : 'new', n.title, n.detail, 'Class grade', dayLabel(n.at));
+    default: return itemHTML('new', n.title, n.course, 'New assignment', n.detail || '');
+  }
+}
 const emptyHTML = msg => `<div class="empty">${icon('check')}${esc(msg)}</div>`;
 function freshness(t){ const f = $('fresh'); if (!f) return; f.className = !t ? 'none' : Date.now() - t > 2 * 36e5 ? 'old' : ''; }
 let lastKid = -1;
@@ -528,9 +611,10 @@ function render(){
   $('headline').textContent = $('headline').title = `${k.first} has ${parts.join(' and ')}`;
   const low = (k.courses || []).filter(c => pct(c) != null && pct(c) < 80).map(c => c.title);
   $('subline').textContent = low.length ? `Keep an eye on ${low.join(', ')}` : graded.length ? 'Every class is at 80% or higher' : '';
-  const nNew = newsFor(k).length;
+  const nNew = newsFor(k).length, tests = testsAhead(k);
+  const costs = new Map((k.courses || []).map(c => [c.id, costOf(c)])), costByTitle = new Map((k.courses || []).map(c => [c.title, costs.get(c.id)]));
   const fact = (href, dot, n, label) => `<a class="fact${dot === 'm' && n ? ' m' : ''}" href="#${href}"><i class="sd ${n ? dot : 'ok'}" aria-hidden="true"></i><b>${n}</b><span>${label}</span></a>`;
-  $('facts').innerHTML = [fact('missSec', 'm', miss.length, 'missing'), fact('dueSec', 's', thisWeek, 'due this week'), fact('newSec', 'n', nNew, 'new since you last looked')].join('');
+  $('facts').innerHTML = [fact('missSec', 'm', miss.length, 'missing'), fact('dueSec', 's', thisWeek, 'due this week'), fact('testSec', 's', tests.length, tests.length === 1 ? 'test this week' : 'tests this week'), fact('newSec', 'n', nNew, 'new since you last looked')].join('');
   $('avg').innerHTML = avg == null ? '' : `<span class="fig">${avg.toFixed(1)}<small>%</small></span><span class="lt ${tier(avg)}" aria-label="Letter grade ${letter(avg)}">${letter(avg)}</span><span class="cap">Average across ${plural(graded.length, 'class', 'classes')}</span>`;
   $('avg').hidden = avg == null;
   if (lastKid !== kidIx) { lastKid = kidIx; const v = $('view'); v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim'); }
@@ -538,13 +622,13 @@ function render(){
   // Classes
   $('classCt').textContent = (k.courses || []).length || '';
   $('courseList').innerHTML = (k.courses || []).map(c => {
-    const p = pct(c), open = openCourses.has(c.id);
+    const p = pct(c), open = openCourses.has(c.id), t = trendFor(k, c), cost = costs.get(c.id);
     const as = (c.assignments || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
     return `<div class="course${open ? ' open' : ''}" data-c="${esc(c.id)}">
       <button class="crow" aria-expanded="${open}">
-        <span><span class="ct1">${esc(c.title)}</span><span class="ct2">${as.length ? plural(as.length, 'graded assignment') + (c.period ? ' in ' + esc(c.period) : '') : esc(c.period || 'No graded assignments yet')}</span>
+        <span><span class="ct1">${esc(c.title)}</span><span class="ct2">${as.length ? plural(as.length, 'graded assignment') + (c.period ? ' in ' + esc(c.period) : '') : esc(c.period || 'No graded assignments yet')}${cost?.counted && cost.total >= 0.05 ? `, <span class="cost">missing work costs ${ptsText(cost.total)}</span>` : ''}${t ? `<span class="visually-hidden">. ${esc(trendWords(t))}</span>` : ''}</span>
         ${p != null ? `<div class="track" aria-hidden="true"><i class="${tier(p)}" style="width:${Math.max(0, Math.min(100, p))}%"></i></div>` : ''}</span>
-        <span class="gwrap"><span class="gr">${gradeHTML(c.grade)}</span>${p != null ? `<span class="lt ${tier(p)}" aria-label="Letter grade ${letter(p)}">${letter(p)}</span>` : ''}</span>
+        <span class="gwrap">${sparkHTML(t?.pts)}${trendHTML(t)}<span class="gr">${gradeHTML(c.grade)}</span>${p != null ? `<span class="lt ${tier(p)}" aria-label="Letter grade ${letter(p)}">${letter(p)}</span>` : ''}</span>
         ${icon('chev', 'chev')}
       </button>
       <div class="alist">${as.length ? as.map(a => `<div class="arow"><div>${esc(a.title)}<div class="d">${a.at ? 'Due ' + esc(shortDate(a.at)) : ''}</div>${a.comment ? '<div class="q">Teacher comment: ' + esc(a.comment) + '</div>' : ''}</div><div class="s">${a.exception === 3 ? '<span class="t-d">Missing</span>' : a.exception ? esc(a.exText || 'Excused') : gradeHTML(a.grade, a.max)}</div></div>`).join('') : '<div class="arow"><div>No graded assignments yet</div></div>'}</div>
@@ -561,11 +645,20 @@ function render(){
   const news = newsFor(k);
   $('newCt').textContent = news.length || '';
   $('seenAll').hidden = !news.length;
-  $('newList').innerHTML = news.length ? news.slice(0, 12).map(n => itemHTML('new', n.title, n.course, n.kind === 'grade' ? n.detail : 'New assignment', n.kind === 'grade' ? 'Grade posted ' + dayLabel(n.at).toLowerCase().replace(/^(mon|tue|wed|thu|fri|sat|sun)/, m => m[0].toUpperCase() + m.slice(1)) : (n.detail || ''), null, n.kind === 'grade' ? 'chart' : 'file')).join('') : emptyHTML('Nothing new since you last looked');
+  $('newList').innerHTML = news.length ? news.slice(0, 12).map(newsHTML).join('') : emptyHTML('Nothing new since you last looked');
 
   // Missing
   $('missCt').textContent = miss.length || '';
-  $('missList').innerHTML = miss.length ? miss.slice().sort((a, b) => b.due - a.due).map(m => itemHTML('miss', m.title, m.course, m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url)).join('') : emptyHTML('No missing work');
+  $('missList').innerHTML = miss.length ? miss.slice().sort((a, b) => b.due - a.due).map(m => { const c = costByTitle.get(m.course), v = c?.counted ? c.items.get(String(m.id)) ?? c.items.get(m.title) : null; return itemHTML('miss', m.title, m.course + (v >= 0.05 ? ', costing ' + ptsText(v) : ''), m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url); }).join('') : emptyHTML('No missing work');
+
+  // Tests this week
+  $('testCt').textContent = tests.length || '';
+  $('testList').innerHTML = tests.length ? tests.map(e => { const diff = Math.round((sod(e.d) - sod(now)) / DAY); return itemHTML(diff <= 1 ? 'soon' : '', e.t, e.c, whenShort(e.d), diff >= 2 ? `in ${diff} days` : '', e.u); }).join('') : emptyHTML('No tests or quizzes in the next 7 days');
+
+  // Attendance
+  const recs = k.attendance?.records || [];
+  $('attCt').textContent = recs.length || '';
+  $('attBody').innerHTML = attHTML(k);
 
   // Due, grouped by day
   $('dueCt').textContent = due.length || '';
@@ -580,6 +673,167 @@ function render(){
   if (past.length) html += `<details class="past"><summary>${icon('chev')}${plural(past.length, 'past-due assignment')} not graded yet</summary>${past.map(p => itemHTML('', p.title, p.course, 'Due ' + shortDate(p.due), 'awaiting grade', p.url)).join('')}</details>`;
   $('dueList').innerHTML = html || emptyHTML('Nothing due in the next two weeks');
   applyView(k);
+}
+
+/* ---------- class trends from the saved history ---------- */
+function histFor(k, c){
+  const h = sample ? sampleHist : hist;
+  return (h?.k?.[k.id]?.[c.id] || []).filter(p => p && p.t && !isNaN(p.g) && (!c.period || !p.p || p.p === c.period)).sort((a, b) => a.t - b.t);
+}
+function trendFor(k, c){
+  const now = pct(c);
+  if (now == null) return null;
+  const pts = histFor(k, c).filter(p => sod(p.t) < sod(Date.now()));
+  if (!pts.length) return null;
+  const cut = Date.now() - 7 * DAY;
+  const ref = [...pts].reverse().find(p => p.t <= cut) || pts[0];
+  return {delta: now - ref.g, since: ref.t, pts: [...pts.slice(-12).map(p => p.g), now]};
+}
+function trendWords(t){
+  const d = Math.round(t.delta * 10) / 10, days = Math.round((Date.now() - t.since) / DAY);
+  const when = days >= 6 && days <= 8 ? 'this week' : 'since ' + shortDate(t.since);
+  return Math.abs(d) < 0.5 ? `Steady ${when}` : `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${when}`;
+}
+function trendHTML(t){
+  if (!t) return '';
+  const d = Math.round(t.delta * 10) / 10, cls = d >= 0.5 ? 'up' : d <= -0.5 ? 'down' : 'flat', w = trendWords(t);
+  return `<span class="trend ${cls}" title="${esc(w)}" aria-label="${esc(w)}">${cls === 'up' ? '▲' : cls === 'down' ? '▼' : '→'}${cls === 'flat' ? '' : '&nbsp;' + Math.abs(d)}</span>`;
+}
+function sparkHTML(v){
+  if (!v || v.length < 3) return '';
+  const w = 56, h = 18, lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const p = v.map((x, i) => [(i / (v.length - 1) * (w - 4) + 2).toFixed(1), (h - 3 - (x - lo) / r * (h - 6)).toFixed(1)]);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M${p.map(q => q.join(' ')).join('L')}"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1]}" r="2"/></svg>`;
+}
+// Saves one point per class per day. Only the owner writes; any device that sees a newer snapshot records it.
+function recordHistory(){
+  if (!db || !owner || sample || !data || !histReady) return;
+  if ((hist?.last || 0) >= data.updatedAt) return;
+  const h = {last: data.updatedAt, k: JSON.parse(JSON.stringify(hist?.k || {}))}, day = sod(data.updatedAt);
+  for (const k of data.kids || []) for (const c of k.courses || []) {
+    const g = pct(c); if (g == null) continue;
+    const byKid = h.k[k.id] || (h.k[k.id] = {}), arr = byKid[c.id] || (byKid[c.id] = []);
+    const pt = {t: data.updatedAt, g: +g.toFixed(2), p: c.period || ''};
+    if (arr.length && sod(arr[arr.length - 1].t) === day) arr[arr.length - 1] = pt; else arr.push(pt);
+    if (arr.length > 180) arr.splice(0, arr.length - 180);
+  }
+  hist = h;
+  db.doc(HIST).set(h).catch(() => {});
+}
+
+/* ---------- what missing work costs: an estimate from the gradebook's own points and category weights ---------- */
+function gradeFrom(items, cats){
+  if (!items.length) return null;
+  const weighted = cats && items.every(a => a.cat && cats[a.cat] && cats[a.cat].w > 0);
+  if (weighted) {
+    const by = {};
+    for (const a of items) { const s = by[a.cat] || (by[a.cat] = {e: 0, p: 0}); s.e += a.e; s.p += a.max; }
+    let num = 0, den = 0;
+    for (const [c, s] of Object.entries(by)) if (s.p > 0) { num += cats[c].w * s.e / s.p; den += cats[c].w; }
+    return den ? num / den * 100 : null;
+  }
+  const e = items.reduce((s, a) => s + a.e, 0), p = items.reduce((s, a) => s + a.max, 0);
+  return p ? e / p * 100 : null;
+}
+function costOf(c){
+  const rows = (c.assignments || []).filter(a => a.max > 0 && (!c.period || !a.period || a.period === c.period) &&
+    (a.exception === 3 || (!a.exception && a.grade != null && a.grade !== '' && !isNaN(+a.grade)))).map(a => ({...a, e: a.exception === 3 ? 0 : +a.grade}));
+  const miss = rows.filter(a => a.exception === 3);
+  if (!miss.length) return null;
+  const withZeros = gradeFrom(rows, c.cats), without = gradeFrom(rows.filter(a => a.exception !== 3), c.cats);
+  if (withZeros == null || without == null) return null;
+  // If Schoology's own grade sits nearer the figure without the zeros, this teacher isn't counting missing work yet.
+  const real = pct(c);
+  if (real != null && Math.abs(without - real) + 0.5 < Math.abs(withZeros - real)) return {counted: false, total: 0, items: new Map()};
+  const items = new Map();
+  for (const m of miss) { const g = gradeFrom(rows.filter(a => a !== m), c.cats); if (g != null) { const v = g - withZeros; if (m.id) items.set(String(m.id), v); items.set(m.title, v); } }
+  return {counted: true, total: without - withZeros, items};
+}
+const ptsText = n => `about ${n.toFixed(1)} ${n.toFixed(1) === '1.0' ? 'point' : 'points'}`;
+
+/* ---------- tests in the next seven days ---------- */
+function testsAhead(k, days = 7){
+  const today = sod(Date.now());
+  return calEvents(k).filter(e => e.test && e.s !== 'done' && e.s !== 'miss' && e.s !== 'exc' && e.d >= today && e.d < today + days * DAY);
+}
+function whenShort(t){
+  const diff = Math.round((sod(t) - sod(Date.now())) / DAY);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : new Date(t).toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
+}
+
+/* ---------- attendance ---------- */
+function attHTML(k){
+  const a = k.attendance;
+  const note = msg => `<div class="empty info">${icon('info')}${esc(msg)}</div>`;
+  if (!a) return note('Attendance shows up after the next check.');
+  if (a.error) return note('Schoology didn\'t show an attendance page for this account.');
+  if (!a.found) return note(`Schoology doesn't list attendance for ${k.first}. The school may keep it in another system.`);
+  const recs = a.records || [];
+  if (!recs.length) return emptyHTML('No absences or tardies on Schoology\'s attendance page');
+  const abs = recs.filter(r => r.s === 'Absent'), exc = abs.filter(r => r.ex).length, tar = recs.filter(r => r.s === 'Tardy').length, left = recs.filter(r => r.s === 'Left early').length;
+  const sum = [`<span><b>${abs.length}</b>${abs.length === 1 ? 'absence' : 'absences'}${exc ? ` (${exc} excused)` : ''}</span>`, `<span><b>${tar}</b>${tar === 1 ? 'tardy' : 'tardies'}</span>`, left ? `<span><b>${left}</b>left early</span>` : ''].join('');
+  return `<div class="att-sum">${sum}</div>` + recs.slice(0, 8).map(r => itemHTML(r.s === 'Absent' && !r.ex ? 'miss' : r.s === 'Absent' ? '' : 'soon', r.s + (r.ex ? ' (excused)' : ''), r.n || '', shortDate(r.d), new Date(r.d).toLocaleDateString([], {weekday: 'long'}))).join('');
+}
+
+/* ---------- this week: a recap for one son ---------- */
+function weekData(k){
+  const now = Date.now(), from = sod(now) - 6 * DAY, evs = calEvents(k);
+  const graded = (k.courses || []).map(pct).filter(n => n != null);
+  return {
+    from,
+    avg: graded.length ? graded.reduce((a, b) => a + b, 0) / graded.length : null,
+    classes: (k.courses || []).map(c => ({c, t: trendFor(k, c)})),
+    graded: evs.filter(e => e.s === 'done' && e.d >= from && e.d <= now + DAY),
+    comments: (data?.news || []).filter(n => n.kid === k.id && n.kind === 'comment' && n.at >= from),
+    miss: k.missing || [],
+    tests: testsAhead(k, 8).filter(e => e.d >= now - 36e5),
+    due: evs.filter(e => e.s === 'up' && e.d >= now && e.d < sod(now) + 8 * DAY && !e.test),
+    att: (k.attendance?.records || []).filter(r => r.d >= from)
+  };
+}
+function evScore(e){ const n = Number(e.g); return !isNaN(n) && e.m ? `${+n.toFixed(2)}/${e.m}` : !isNaN(n) ? `${+n.toFixed(1)}%` : String(e.g); }
+function renderRecap(k){
+  const w = weekData(k), costs = new Map((k.courses || []).map(c => [c.title, costOf(c)]));
+  $('recapTitle').textContent = `${k.first}'s week, ${shortDate(w.from)} to ${shortDate(Date.now())}`;
+  const h3 = t => `<h3>${esc(t)}</h3>`;
+  let html = '';
+  const moved = w.classes.filter(x => x.t);
+  html += h3('Classes');
+  html += moved.length ? moved.map(({c, t}) => { const d = t.delta; return itemHTML(d <= -0.5 ? 'miss' : '', c.title, trendWords(t), (+pct(c).toFixed(1)) + '%', letter(pct(c))); }).join('')
+    : `<p>Class trends start with this update. Each check saves the day's grades, so next week this shows how every class moved.</p>` + (k.courses || []).filter(c => pct(c) != null).map(c => itemHTML('', c.title, c.period || '', (+pct(c).toFixed(1)) + '%', letter(pct(c)))).join('');
+  html += h3('Graded this week');
+  html += w.graded.length ? w.graded.slice(-12).reverse().map(e => itemHTML('', e.t, e.c, evScore(e), 'Due ' + shortDate(e.d))).join('') : '<p>Nothing due this week has been graded yet.</p>';
+  if (w.comments.length) html += h3('Teacher comments') + w.comments.map(n => itemHTML('new', n.title, n.course + ': “' + n.detail + '”', 'Comment', dayLabel(n.at))).join('');
+  html += h3('Missing work');
+  html += w.miss.length ? w.miss.map(m => { const c = costs.get(m.course), v = c?.counted ? c.items.get(String(m.id)) ?? c.items.get(m.title) : null; return itemHTML('miss', m.title, m.course + (v >= 0.05 ? ', costing ' + ptsText(v) : ''), m.label || 'Missing', m.due ? 'Was due ' + shortDate(m.due) : '', m.url); }).join('') : emptyHTML('No missing work');
+  html += h3('Next 7 days');
+  html += `<p>${w.tests.length ? plural(w.tests.length, 'test or quiz', 'tests and quizzes') : 'No tests or quizzes'} and ${plural(w.due.length, 'other assignment')} due.</p>` + w.tests.map(e => itemHTML('soon', e.t, e.c, whenShort(e.d), '', e.u)).join('');
+  if (k.attendance?.found) { html += h3('Attendance'); html += w.att.length ? w.att.map(r => itemHTML(r.s === 'Absent' && !r.ex ? 'miss' : 'soon', r.s + (r.ex ? ' (excused)' : ''), r.n || '', shortDate(r.d), '')).join('') : '<p>No absences or tardies this week.</p>'; }
+  $('recapBody').innerHTML = html;
+}
+function recapText(k){
+  const w = weekData(k), lines = [`${k.first}'s week, ${shortDate(w.from)} to ${shortDate(Date.now())}`];
+  if (w.avg != null) lines.push(`Average across classes: ${w.avg.toFixed(1)}%`);
+  for (const {c, t} of w.classes) if (pct(c) != null) lines.push(`${c.title}: ${(+pct(c).toFixed(1))}%${t ? ' (' + trendWords(t).toLowerCase() + ')' : ''}`);
+  lines.push(w.miss.length ? `Missing: ${w.miss.map(m => `${m.title} (${m.course})`).join('; ')}` : 'Missing: none');
+  lines.push(w.tests.length ? `Tests and quizzes coming up: ${w.tests.map(e => `${e.t} (${e.c}, ${whenShort(e.d)})`).join('; ')}` : 'No tests or quizzes in the next 7 days');
+  lines.push(`Other assignments due in the next 7 days: ${w.due.length}`);
+  if (w.att.length) lines.push(`Attendance this week: ${w.att.map(r => r.s + (r.ex ? ' (excused)' : '') + ' ' + shortDate(r.d)).join('; ')}`);
+  return lines.join('\n');
+}
+$('recapCopy').addEventListener('click', async () => {
+  const k = kids()[kidIx]; if (!k) return;
+  try { await navigator.clipboard.writeText(recapText(k)); toast('Copied the summary.'); } catch { toast('Couldn\'t copy here. Select the text and copy it instead.'); }
+});
+function weeklyCheck(){
+  if (!desktop?.notification || !alerts.weekly || sample || !data) return;
+  const d = new Date();
+  if (d.getDay() !== 0 || d.getHours() < 18) return;
+  let last = 0; try { last = +localStorage.getItem('gb.weekly') || 0; } catch {}
+  if (last >= sod(d)) return;
+  try { localStorage.setItem('gb.weekly', String(sod(d))); } catch {}
+  const body = kids().map(k => { const w = weekData(k); return `${k.first}: ${w.avg != null ? w.avg.toFixed(1) + '% average, ' : ''}${w.miss.length} missing, ${plural(w.tests.length, 'test')} this coming week`; }).join('\n');
+  desktop.notification.show({body: ('Weekly recap\n' + body).slice(0, 300)}).catch(() => {});
 }
 
 /* ---------- light / dark switch ---------- */
@@ -604,8 +858,9 @@ paintTheme();
 /* ---------- calendar ---------- */
 const TEST_RE = /\b(tests?|quiz(zes)?|exams?|midterms?|finals?|assessments?)\b/i;
 let view = 'overview', calMode = 'month', calAt = sod(Date.now()), calFilter = 'all';
-try { view = localStorage.getItem('gb.view') === 'calendar' ? 'calendar' : 'overview'; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
+try { const v = localStorage.getItem('gb.view'); view = v === 'calendar' || v === 'week' ? v : 'overview'; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
 if (location.hash === '#calendar') view = 'calendar';
+if (location.hash === '#week') view = 'week';
 if (!['month', 'week', 'day', 'list'].includes(calMode)) calMode = 'month';
 
 function calEvents(k){
@@ -689,19 +944,20 @@ function renderCal(k){
 }
 
 function applyView(k){
-  const cal = view === 'calendar';
-  $('grid').hidden = cal; $('cal').hidden = !cal;
+  const cal = view === 'calendar', wk = view === 'week';
+  $('grid').hidden = cal || wk; $('cal').hidden = !cal; $('recap').hidden = !wk;
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === view);
   if (cal && k) renderCal(k);
+  if (wk && k) renderRecap(k);
 }
 function setView(v){
   view = v; try { localStorage.setItem('gb.view', v); } catch {}
-  try { history.replaceState(null, '', v === 'calendar' ? '#calendar' : location.pathname + location.search); } catch {}
+  try { history.replaceState(null, '', v === 'overview' ? location.pathname + location.search : '#' + v); } catch {}
   applyView(kids()[kidIx]);
 }
 $('viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-$('facts').addEventListener('click', () => { if (view === 'calendar') setView('overview'); });
-addEventListener('hashchange', () => { if (location.hash === '#calendar' && view !== 'calendar') setView('calendar'); });
+$('facts').addEventListener('click', () => { if (view !== 'overview') setView('overview'); });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if ((v === 'calendar' || v === 'week') && view !== v) setView(v); });
 $('calModes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; calMode = b.dataset.m; try { localStorage.setItem('gb.calmode', calMode); } catch {} renderCal(kids()[kidIx]); });
 const shiftCal = dir => { calAt = calMode === 'day' ? addDays(calAt, dir) : calMode === 'week' ? addDays(calAt, 7 * dir) : (() => { const d = new Date(monthStart(calAt)); d.setMonth(d.getMonth() + dir); return d.getTime(); })(); renderCal(kids()[kidIx]); };
 $('calPrev').addEventListener('click', () => shiftCal(-1));
@@ -780,7 +1036,7 @@ async function load(pass, direct){
   if (f.grades.ct === lastCt) return false;
   const d = await unscramble(f, pass);
   if (data && d.updatedAt <= data.updatedAt) return false;
-  lastCt = f.grades.ct; code = pass; data = d;
+  lastCt = f.grades.ct; code = pass; data = d; hist = {k: d.history || {}};
   document.body.classList.remove('locked');
   render(); return true;
 }

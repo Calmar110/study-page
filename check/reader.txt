@@ -46,6 +46,13 @@ function readGrades(src){
     }
     const overall = gradeOf(rows.find(r => r.classList.contains('course-row')) || c);
     if (cur == null && overall != null) { cur = overall; curTitle = 'Course grade'; }
+    // Grading categories and their weights, e.g. "Tests (40%)", for estimating what missing work costs.
+    const cats = {};
+    for (const r of rows.filter(r => r.classList.contains('category-row'))) {
+      const w = Number((txt(r.querySelector('.percentage-contrib')).match(/[\d.]+/) || [])[0]);
+      cats[String(r.dataset.id)] = {t: ownText(r.querySelector('.title-column .title')), w: w > 0 ? w : null, g: gradeOf(r)};
+    }
+    const catOf = r => { let p = byId.get(r.dataset.parentId); for (let i = 0; i < 8 && p; i++) { if (p.classList.contains('category-row')) return String(p.dataset.id); p = byId.get(p.dataset.parentId); } return null; };
     const periodOf = r => { let p = r; for (let i = 0; i < 8 && p; i++) { if (p.classList.contains('period-row')) return ownText(p.querySelector('.title-column .title')).split(':')[0].trim(); p = byId.get(p.dataset.parentId); } return ''; };
     const graded = [];
     for (const r of rows.filter(r => r.classList.contains('item-row'))) {
@@ -58,9 +65,9 @@ function readGrades(src){
       const comment = txt(r.querySelector('.comment-column .comment')).replace(/^Comment:\s*/, '');
       const item = {id, title, course: cleanCourse(full), section: sid, due, grade: g, max, exception, exText, comment, period: periodOf(r)};
       items.push(item);
-      if (g != null || exception) graded.push({title, grade: g, max, at: due, exception, exText, comment});
+      if (g != null || exception) graded.push({id, title, grade: g, max, at: due, exception, exText, comment, cat: catOf(r), period: item.period});
     }
-    courses.push({id: sid, title: cleanCourse(full), grade: cur, period: curTitle, assignments: graded.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40), _cells: cells, _hasItems: rows.length > 1});
+    courses.push({id: sid, title: cleanCourse(full), grade: cur, period: curTitle, cats, assignments: graded.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 60), _cells: cells, _hasItems: rows.length > 1});
   }
   // Report card: only periods that have at least one grade.
   const cols = [...colMap.keys()].filter(t => courses.some(c => c._cells[t])).map(t => ({id: t, title: t}));
@@ -88,6 +95,31 @@ function readEvents(src){
   });
 }
 
+// Attendance page: read-only. Its layout isn't documented, so this looks for rows with a date and a status
+// (absent, tardy, left early) inside the page's attendance area, and ignores everything else.
+function readAttendance(src){
+  const d = html(src);
+  const scope = [...(d.body ? d.body.querySelectorAll('*') : [])].filter(el => /attendance/i.test((el.id || '') + ' ' + (el.getAttribute('class') || '')) && !el.closest('header, nav, #header, [role=navigation], .site-navigation'));
+  const rowsIn = scope.flatMap(b => [...b.querySelectorAll('tr, li')]).filter(r => !r.querySelector('tr, li'));
+  if (!rowsIn.length) return {found: false, records: []};
+  const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
+  const dateIn = s => {
+    let m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (m) return new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], m[1] - 1, +m[2]).getTime();
+    m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i);
+    return m ? new Date(+m[3], MON[m[1].toLowerCase()], +m[2]).getTime() : null;
+  };
+  const seen = new Set(), records = [];
+  for (const row of rowsIn) {
+    const t = row.children.length ? [...row.children].map(txt).filter(Boolean).join(' ') : txt(row), day = dateIn(t);
+    if (!day || !/\b(absent|absence|tardy|late|left early|early dismissal|excused)\b/i.test(t)) continue;
+    const s = /\b(tardy|late)\b/i.test(t) ? 'Tardy' : /left early|early dismissal/i.test(t) ? 'Left early' : 'Absent';
+    const key = day + s + t; if (seen.has(key)) continue; seen.add(key);
+    records.push({d: day, s, ex: /\bexcused\b/i.test(t) && !/\bunexcused\b/i.test(t), n: t.length > 90 ? t.slice(0, 87) + '…' : t});
+  }
+  return {found: true, records: records.sort((a, b) => b.d - a.d).slice(0, 200)};
+}
+
 async function fetchAll(progress){
   progress('Opening Schoology');
   const children = readChildren(await get('/parent/home'));
@@ -100,7 +132,10 @@ async function fetchAll(progress){
     const up = readEvents(await get('/parent/home')).filter(e => !e.overdueBox);
     let od = [];
     try { const j = JSON.parse(await get('/iapi/parent/overdue_submissions/' + encodeURIComponent(ch.id))); od = readEvents(j?.body?.html || ''); } catch (e) { if (e instanceof AuthError) throw e; }
-    const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
+    // A missing or unreadable attendance page never stops the grades from loading.
+    let attendance;
+    try { attendance = readAttendance(await get('/parent/grades_attendance/attendance')); } catch { attendance = {error: true, found: false, records: []}; }
+    const now = Date.now(), kid = {id: ch.id, first: ch.first, courses: g.courses, report: g.report, attendance, due: [], missing: [], pastDue: [], all: [], _grades: {}, _assign: []};
     const linkFor = it => `https://${host}/course/${it.section}/preview/${ch.id}/parent?url=assignment/${it.id}`;
     const seenDue = new Set(), seenMiss = new Set();
     // Missing: Schoology's own overdue list, plus anything marked Missing in the gradebook.
