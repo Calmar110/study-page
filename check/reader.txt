@@ -113,7 +113,8 @@ async function fetchAll(progress){
     for (const e of [...od, ...up]) { const p = plainLink(e.url), sid = secOf.get(e.course); if (p && /^\/(assignment|assessment|course\/\d+\/assess)/.test(p) && sid) e.url = 'https://' + host + classPage(sid, ch.id, p); }
     const seenDue = new Set(), seenMiss = new Set();
     // Missing: Schoology's own overdue list, plus anything marked Missing in the gradebook.
-    for (const e of od) { const key = e.id || e.title + e.course; if (seenMiss.has(key)) continue; seenMiss.add(key); kid.missing.push({id: key, title: e.title, course: e.course, due: e.due, url: e.url, label: e.exception === 3 ? 'Missing' : e.exception === 2 ? 'Incomplete' : 'Overdue'}); }
+    // Schoology's overdue list can hold work whose due date is still ahead: that is due, not missing.
+    for (const e of od) { if (!e.exception && e.due > now) continue; const key = e.id || e.title + e.course; if (seenMiss.has(key)) continue; seenMiss.add(key); kid.missing.push({id: key, title: e.title, course: e.course, due: e.due, url: e.url, label: e.exception === 3 ? 'Missing' : e.exception === 2 ? 'Incomplete' : 'Overdue'}); }
     for (const it of g.items) {
       if (it.exception === 3 && !seenMiss.has(it.id)) { seenMiss.add(it.id); kid.missing.push({id: it.id, title: it.title, course: it.course, due: it.due, url: linkFor(it), label: 'Missing'}); }
     }

@@ -407,6 +407,43 @@ details.alerts[open] summary .ico{transform:rotate(90deg)}
 details.alerts .opts{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));padding:0 0 8px}
 details.alerts label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:400;color:var(--soft);min-height:40px}
 details.alerts input[type=number]{width:60px;height:32px;border:1px solid var(--rule);border-radius:6px;padding:0 6px;background:var(--card);font-size:14px;accent-color:auto}
+/* Newspaper: a one-page newsletter. The daily picture is a photo of exactly this */
+section.paper{padding:0;max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.pmast{background:var(--kid);color:var(--on);display:flex;align-items:center;gap:16px;padding:20px 20px 18px}
+.pmast img{width:84px;height:auto;flex:none}
+.pmast h2{display:block;margin:0;padding:0;border:0;font:500 29px/1.1 var(--head);color:var(--on)}
+.pmast p{margin:6px 0 0;font-size:16px;color:#e9dcb4}
+@media(max-width:420px){.pmast{gap:12px;padding:18px 16px}.pmast img{width:72px}.pmast h2{font-size:25px}}
+.pstripe{height:7px;background:linear-gradient(to bottom,#8c1d2c 0 3px,#f5f0e6 3px 4px,#d3c391 4px 7px)}
+.pstats{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;background:var(--panel);border-bottom:1px solid var(--rule)}
+.pstats>div{padding:14px 6px 12px;text-align:center;font-size:14px;line-height:1.2;color:var(--soft)}
+.pstats>div+div{border-left:1px solid var(--rule)}
+.pstats b{display:block;font:500 32px/56px var(--head);color:var(--ink)}
+.pstats .bad b{color:var(--red)}
+.pring{width:56px;height:56px;display:block;margin:0 auto}
+.pring circle{fill:none;stroke-width:6}.pring .bg{stroke:var(--rule)}.pring .fg{stroke:var(--good);stroke-linecap:round}
+.pring .fg.t-c{stroke:var(--amber)}.pring .fg.t-d{stroke:var(--red)}
+.pring text{font:500 20px var(--head);fill:var(--ink);text-anchor:middle}
+.psec{padding:18px 20px}.psec+.psec{border-top:1px solid var(--rule)}
+.psec h3{font:500 20px/1.2 var(--head);margin:0 0 12px;color:var(--ink)}
+.psec ul,.psec ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.psec li{display:flex;align-items:center;gap:14px;line-height:1.3}
+.psec li>div{flex:1;overflow-wrap:anywhere}
+.psec li b{display:block;font-weight:600;font-size:17px}
+.psec li>div>span{display:block;color:var(--soft);font-size:15px}
+.phead{margin:0 0 16px;font:500 24px/1.25 var(--head);color:var(--kidink);text-wrap:balance}
+.psec .none{margin:0;color:var(--soft)}
+.pfocus{background:var(--kidsoft)}.pfocus h3{font-size:17px;color:var(--soft)}
+.pfocus li{background:var(--card);border-radius:12px;padding:12px 14px}
+.pic{width:46px;height:46px;border-radius:50%;background:var(--kid);color:#ead9a5;display:grid;place-items:center;flex:none}
+.pic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pfocus li>div>.late{color:var(--red);font-weight:600}
+.pday{width:48px;flex:none;text-align:center;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--card);font:500 21px/30px var(--head);color:var(--ink)}
+.pday i{display:block;font:600 13px/20px "Source Sans 3",system-ui,sans-serif;background:var(--kid);color:var(--on)}
+.pday.test i{background:#1f5c3f}html[data-kid="1"] .pday.test i{background:#8c1d2c}
+.pmiss li{align-items:baseline;gap:12px}
+.pmiss li em{flex:none;min-width:30px;height:30px;border-radius:15px;background:var(--redbg);color:var(--red);font:500 16px/30px var(--head);text-align:center}
+.pend{padding:12px 20px;background:var(--panel);border-top:1px solid var(--rule);color:var(--soft);font-size:14px;text-align:center}
 @media(max-width:600px){.spark{display:none}.recap{padding:14px 16px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media(max-width:430px){.top{gap:8px!important;flex-wrap:nowrap!important}.stamp{font-size:12px!important;white-space:nowrap}header #refresh{padding:0 10px}}
@@ -470,7 +507,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
     <a class="avg" id="avg" href="#classes"></a>
   </div>
   <div class="viewbar">
-    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="record" aria-pressed="false">Report card</button></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="overview" aria-pressed="true">Overview</button><button type="button" data-v="newspaper" aria-pressed="false">Newspaper</button><button type="button" data-v="calendar" aria-pressed="false">Calendar</button><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="record" aria-pressed="false">Report card</button></div>
     
   </div>
   <div class="ctabs" id="classTabs" role="group" aria-label="Classes"></div>
@@ -525,6 +562,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
     <div id="calBody"></div>
     <div class="legend" aria-hidden="true"><span><i class="sd n"></i>Upcoming</span><span><i class="sd ok"></i>Graded</span><span><i class="sd m"></i>Missing</span><span><i class="sd"></i>Waiting for a grade</span><span><span class="tg">Test</span>Test or quiz</span></div>
   </section>
+  <section class="paper" id="paper" aria-label="Newspaper" hidden></section>
   <section class="panel recap" id="recap" hidden>
     <div class="rhead"><h2 id="recapTitle">This week</h2><button type="button" class="copy" id="recapCopy">Copy summary</button></div>
     <div id="recapBody"></div>
@@ -874,6 +912,63 @@ function weeklyCheck(){
   desktop.notification.show({body: ('Weekly recap\n' + body).slice(0, 300)}).catch(() => {});
 }
 
+/* ---------- newspaper: one short edition per son. The daily picture is taken from this same page ---------- */
+// Kept here because the family's pages leave out the Schoology code further down.
+const cutTo = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+function paperData(k){
+  const now = Date.now(), today = sod(now), low = c => pct((k.courses || []).find(x => x.title === c)) ?? 100;
+  const missing = (k.missing || []).filter(m => !(m.label === 'Overdue' && m.due > now));
+  const up = calEvents({...k, missing}).filter(e => e.s === 'up');
+  const costs = new Map((k.courses || []).map(c => [c.title, costOf(c)]));
+  const miss = missing.map(m => { const c = costs.get(m.course), v = c?.counted ? c.items.get(String(m.id)) ?? c.items.get(m.title) : 0; return {t: m.title, c: m.course, d: m.due, lb: m.label || 'Missing', worth: v > 0 ? v : 0}; })
+    .sort((a, b) => b.worth - a.worth || low(a.c) - low(b.c) || (b.d || 0) - (a.d || 0));
+  // First what is due by tomorrow night, then tests within four days, then the missing work that helps a grade most, then the rest of the week.
+  const soon = e => e.d < today + 2 * DAY, near = e => e.test && e.d < today + 5 * DAY;
+  const focus = [...up.filter(soon), ...up.filter(e => !soon(e) && near(e)), ...miss, ...up.filter(e => !soon(e) && !near(e) && e.d < today + 7 * DAY)].slice(0, 3);
+  const rest = up.filter(e => !e.test && !focus.includes(e)), two = rest.filter(e => e.d < today + 15 * DAY);
+  return {focus, todo: two.length ? two : rest.slice(0, 2), tests: up.filter(e => e.test && e.d < today + 30 * DAY), miss: miss.filter(m => !focus.includes(m)), missing: miss.length, due: up.filter(e => e.d < today + 15 * DAY).length};
+}
+const paperDo = e => (e.lb ? (e.lb === 'Incomplete' ? 'Complete ' : 'Turn in ') : e.test ? 'Study for ' : 'Finish ') + cutTo(e.t, 70);
+// A small picture for each subject, found from the class name.
+const SUBJECTS = [
+  [/bio|chem|physic|science|lab/i, '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/>'],
+  [/math|algebra|geometry|calc|stat/i, '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>'],
+  [/spanish|french|german|latin|chinese/i, '<path d="M20 5H4v11h4v4l5-4h7zM8 9h8M8 12h5"/>'],
+  [/social|history|international|civics|geograph|government|econ/i, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/>'],
+  [/band|music|choir|chorus|orchestra/i, '<circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6l10-2v12"/>'],
+  [/fitness|health|phys|gym|\bpe\b/i, '<path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/>'],
+  [/app|tech|comput|coding|engineer/i, '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+  [/art|draw|paint/i, '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],
+  [/english|reading|writing|liter/i, '<path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>']
+];
+const subjectPic = c => `<span class="pic" aria-hidden="true"><svg viewBox="0 0 24 24">${(SUBJECTS.find(s => s[0].test(c || '')) || [0, '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>'])[1]}</svg></span>`;
+// One line that sums up the day.
+function paperHead(p){
+  const next = p.focus.find(e => !e.lb), day = next && whenShort(next.d).toLowerCase(), n = {};
+  if (next && /^to(day|morrow)$/.test(day)) return next.test ? `Test ${day} in ${next.c}` : `Work due ${day} in ${next.c}`;
+  for (const m of [...p.focus.filter(e => e.lb), ...p.miss]) n[m.c] = (n[m.c] || 0) + 1;
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  return top ? `Time to catch up in ${top[0]}` : p.tests.length ? `All caught up. Next test: ${whenShort(p.tests[0].d)}` : 'All caught up';
+}
+function renderPaper(k){
+  const p = paperData(k), graded = (k.courses || []).map(pct).filter(n => n != null), avg = graded.length ? graded.reduce((a, b) => a + b, 0) / graded.length : null;
+  const li = (pic, a, b, late) => `<li>${pic}<div><b>${esc(a)}</b><span${late ? ' class="late"' : ''}>${esc(b)}</span></div></li>`;
+  const leaf = e => `<span class="pday${e.test ? ' test' : ''}" aria-hidden="true"><i>${esc(new Date(e.d).toLocaleDateString([], {month: 'short'}))}</i>${new Date(e.d).getDate()}</span>`;
+  const list = (rows, max, none) => rows.length ? `<ul>${rows.slice(0, max).join('')}</ul>${rows.length > max ? `<p class="none" style="margin-top:10px">and ${rows.length - max} more in Gradebook</p>` : ''}` : `<p class="none">${esc(none)}</p>`;
+  const dated = e => li(leaf(e), e.t, `${e.c}, ${whenShort(e.d)}`), sec = (cls, t, body) => `<div class="psec ${cls}"><h3>${esc(t)}</h3>${body}</div>`;
+  const by = new Map(); for (const m of p.miss) by.set(m.c, [...(by.get(m.c) || []), m.t]);
+  const above = p.missing - p.miss.length, stat = (n, label, bad) => `<div${bad ? ' class="bad"' : ''}><b>${n}</b>${label}</div>`;
+  const ring = avg == null ? stat('–', 'average') : `<div><svg class="pring" viewBox="0 0 56 56" role="img" aria-label="Letter grade ${letter(avg)}"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg ${tier(avg)}" cx="28" cy="28" r="24" pathLength="100" stroke-dasharray="${Math.max(1, Math.min(100, avg)).toFixed(1)} 200" transform="rotate(-90 28 28)"/><text x="28" y="35">${letter(avg)}</text></svg>${avg.toFixed(1)}% average</div>`;
+  const why = e => !e.lb ? `${e.c}, ${e.test ? '' : 'due '}${whenShort(e.d).replace(/^To/, 'to')}` : `${e.c}, ${e.lb.toLowerCase()}${e.worth >= 0.5 ? ', costing ' + ptsText(e.worth) : ''}`;
+  $('paper').innerHTML = `<div class="pmast"><img src="${document.querySelector('.brand img').src}" alt=""><div><h2>The ${esc(k.first)} Daily</h2><p>${new Date().toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'})}</p></div></div><div class="pstripe"></div>
+    <div class="pstats">${ring}${stat(p.missing, 'missing', p.missing)}${stat(p.due, 'due in 2 weeks')}${stat(p.tests.length, p.tests.length === 1 ? 'test ahead' : 'tests ahead')}</div>`
+    + `<div class="psec pfocus"><p class="phead">${esc(paperHead(p))}</p><h3>Focus on first</h3>` + (p.focus.length ? `<ol>${p.focus.map(e => li(subjectPic(e.c), paperDo(e), why(e), e.lb)).join('')}</ol>` : '<p class="none">Nothing needs doing first today.</p>') + '</div>'
+    + sec('', 'To do', list(p.todo.map(dated), 4, p.focus.some(e => !e.lb) ? 'Nothing else due soon.' : 'Nothing due soon.'))
+    + sec('', 'Upcoming tests', list(p.tests.map(dated), 4, 'None posted for the next 30 days.'))
+    + sec('pmiss', above && p.miss.length ? `Also missing` : 'Missing work', list([...by].map(([c, ts]) => li(`<em>${ts.length}</em>`, c, ts.slice(0, 3).map(t => cutTo(t, 48)).join('; ') + (ts.length > 3 ? ` and ${ts.length - 3} more` : ''))), 5, p.missing ? `${p.missing === 1 ? 'The one missing item is' : p.missing === 2 ? 'Both missing items are' : 'All three are'} at the top, under Focus on first.` : 'None. All caught up.'))
+    + `<div class="pend">${esc(stampText(data?.updatedAt).replace('Updated', 'Grades from Schoology,'))}</div>`;
+}
+
 /* ---------- one tab per class: everything about that class and nothing else ---------- */
 const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const classById = (k, id) => (k?.courses || []).find(c => String(c.id) === String(id)) || null;
@@ -1104,8 +1199,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', paintThe
 paintTheme();
 
 /* ---------- calendar ---------- */
-const TEST_RE = /\b(tests?|quiz(zes)?|exams?|midterms?|finals?|assessments?)\b/i;
-const VIEWS = ['overview', 'calendar', 'week', 'record'];
+const TEST_RE = /\b(tests?|quiz(zes)?|exams?|midterms?|finals?|assessments?|pruebas?|examen(es)?)\b/i; // the last two are Spanish class
+const VIEWS = ['overview', 'newspaper', 'calendar', 'week', 'record'];
 let view = 'overview', classId = '', calMode = 'month', calAt = sod(Date.now()), calFilter = 'all';
 try { const v = localStorage.getItem('gb.view'); if (VIEWS.includes(v) || v === 'class') view = v; classId = localStorage.getItem('gb.class') || ''; calMode = localStorage.getItem('gb.calmode') || 'month'; } catch {}
 if (VIEWS.includes(location.hash.slice(1))) view = location.hash.slice(1);
@@ -1197,10 +1292,11 @@ function applyView(k){
   const cal = shown === 'calendar', wk = shown === 'week';
   if (k) { renderClassTabs(k, cls); if (cls) renderClass(k, cls); else renderSummary(k); }
   $('classView').hidden = $('teacher').hidden = $('classParts').hidden = !cls; if (cls) renderInfo(k, cls); else $('classInfo').hidden = true;
-  for (const [v, id] of [['overview', 'grid'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = shown !== v;
+  for (const [v, id] of [['overview', 'grid'], ['newspaper', 'paper'], ['calendar', 'cal'], ['week', 'recap'], ['record', 'record']]) if ($(id)) $(id).hidden = shown !== v;
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', b.dataset.v === shown);
   if (cal && k) renderCal(k);
   if (wk && k) renderRecap(k);
+  if (shown === 'newspaper' && k) renderPaper(k);
 }
 function setView(v){
   view = v; try { localStorage.setItem('gb.view', v); } catch {}
