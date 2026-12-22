@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {gunzipSync, gzipSync} from 'node:zlib';
-import {AuthError, check, curlClient} from './check.mjs';
+import {AuthError, check, curlClient, readState} from './check.mjs';
 import {build, keysOnPages} from './boys-encrypt.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,9 @@ export function unlock(secret, buf){
 // Only this project's own messages are safe to print. Others, such as JSON errors, can quote page text.
 export const safe = e => e instanceof AuthError || e?.constructor === Error ? e.message.replace(/\d{5,}/g, '#') : 'Unexpected ' + (e?.name || 'error');
 
+// One automatic check a day: a spare start does nothing when a check worked in the last 3 hours.
+export const recent = (state, now = Date.now()) => now - Date.parse(state.lastSignInAt || 0) < 3 * 36e5;
+
 export async function run({net, repo, email, password, secret}){
   const stateFile = path.join(repo, 'check', 'state.json'), lastFile = path.join(repo, 'check', 'last.bin');
   const keys = keysOnPages(repo);
@@ -36,8 +39,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c-')), {SCHOOLOGY_EMAIL: email, SCHOOLOGY_PASSWORD: password, REFRESH_KEY: secret} = process.env;
   try {
     for (const [n, v] of Object.entries({SCHOOLOGY_EMAIL: email, SCHOOLOGY_PASSWORD: password, REFRESH_KEY: secret})) if (!v) throw new Error(`The secret ${n} is not set. No sign-in was tried.`);
-    await run({net: curlClient(path.join(dir, 'cookies')), repo: path.join(here, '..'), email, password, secret});
-    console.log('Done.');
+    if (process.env.EVENT === 'schedule' && recent(readState(path.join(here, 'state.json')))) console.log('Already checked.');
+    else await run({net: curlClient(path.join(dir, 'cookies')), repo: path.join(here, '..'), email, password, secret});
+    console.log('Finished.');
   } catch (e) { console.log(safe(e)); process.exitCode = 1; }
   finally { fs.rmSync(dir, {recursive: true, force: true}); }
 }

@@ -3,7 +3,11 @@ name: Refresh
 on:
   workflow_dispatch:
   schedule:
-    - cron: '11 11 * * *' # 6:11 AM Eastern in winter, 7:11 AM in summer
+    # 6:11 AM Eastern in winter, 7:11 AM in summer. GitHub sometimes starts late or skips one, so there are three spares; they do nothing if a check already ran.
+    - cron: '11 11 * * *'
+    - cron: '37 11 * * *'
+    - cron: '23 12 * * *'
+    - cron: '52 13 * * *'
 permissions:
   contents: write
   pages: write
@@ -30,6 +34,7 @@ jobs:
           SCHOOLOGY_EMAIL: ${{ secrets.SCHOOLOGY_EMAIL }}
           SCHOOLOGY_PASSWORD: ${{ secrets.SCHOOLOGY_PASSWORD }}
           REFRESH_KEY: ${{ secrets.REFRESH_KEY }}
+          EVENT: ${{ github.event_name }}
         run: node run.mjs
       # Also after a failed check, so that a refused sign-in stays paused.
       - name: Save
