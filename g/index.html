@@ -96,6 +96,25 @@ header::after{content:"";display:block;height:5px;background:linear-gradient(to 
 .tab[aria-selected=true] .b.m{color:var(--red);font-weight:600}
 .tab[aria-selected=true] .b.m i{background:var(--red)}
 .tab[aria-selected=true] .b.n i{background:var(--kidink)}
+.tab .b.d{font-weight:700;color:#fff}
+.tab .b.d i{background:#ff8f9b;animation:duedot 2.4s ease-in-out infinite}
+.tab[aria-selected=true] .b.d{color:var(--red)}
+.tab[aria-selected=true] .b.d i{background:var(--red)}
+@keyframes duedot{50%{opacity:.25}}
+
+/* Due today: a red box above everything else. It pulses until "Got it" is tapped, then stays plain red for the rest of the day. */
+section.today{background:#8c1d2c;color:#fffdf8;border-radius:12px;padding:14px 20px;margin:0 0 20px}
+.today.pulse{animation:duepulse 2.4s ease-in-out infinite}
+@keyframes duepulse{50%{background:#c4243a;box-shadow:0 0 0 6px rgba(196,36,58,.24)}}
+.today .th{display:flex;align-items:center;gap:12px}
+.today h2{font-size:20px;margin-right:auto}
+.today .th button{height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,253,248,.55);background:transparent;color:inherit;font-weight:600;white-space:nowrap}
+.today .th button:hover{background:rgba(255,253,248,.14)}
+.today ul{list-style:none;margin:6px 0 0;padding:0}
+.today li{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:8px 0;border-top:1px solid rgba(255,253,248,.28)}
+.today li b{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.today li span{font-size:15px}
+.today li .w{flex:none;font-weight:600;white-space:nowrap}
 
 /* Overview */
 main.wrap{padding-top:20px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -497,6 +516,7 @@ body.locked main,body.locked #refresh,body.locked .stamp{display:none}
 </form></section>
 <main class="wrap">
   <div class="banner" id="banner"><span id="bannerText"></span><button id="bannerBtn" hidden></button></div>
+  <section class="today" id="today" aria-label="Due today" hidden></section>
   <div class="view" id="view">
   <div class="summary" id="summary">
     <div>
@@ -633,7 +653,7 @@ const TEACHERS = 'family/teachers';
 let teachers = {}, namingId = '';
 let hist = null, histReady = false, sampleHist = null;
 // Which changes pop up as Mac notifications. Everything still shows in the New list.
-const ALERT_DEFAULTS = {missing: true, low: true, lowAt: 70, cls: true, clsAt: 80, comment: true, grades: false, assign: false, weekly: true};
+const ALERT_DEFAULTS = {today: true, missing: true, low: true, lowAt: 70, cls: true, clsAt: 80, comment: true, grades: false, assign: false, weekly: true};
 let alerts = {...ALERT_DEFAULTS};
 try { Object.assign(alerts, JSON.parse(localStorage.getItem('gb.alerts') || '{}')); } catch {}
 
@@ -651,15 +671,58 @@ function renderTabs(){
   const list = ks.length ? ks : KIDS.map(first => ({first, id: first, missing: []}));
   if (kidIx >= list.length) kidIx = 0;
   $('tabs').innerHTML = list.map((k, i) => {
-    const m = (k.missing || []).length, n = data ? newsFor(k).length : 0;
+    const m = (k.missing || []).length, n = data ? newsFor(k).length : 0, d = k.courses ? dueToday(k).length : 0;
     return `<button class="tab" role="tab" id="tab${i}" aria-selected="${i === kidIx}" tabindex="${i === kidIx ? 0 : -1}" aria-controls="grid" data-i="${i}">
       <span class="av" aria-hidden="true">${esc(String(k.first || '?')[0].toUpperCase())}</span><span class="nm">${esc(k.first)}</span><span class="badges">
+      ${d ? `<span class="b d"><i></i>${d} due today</span>` : ''}
       ${m ? `<span class="b m"><i></i>${m} missing</span>` : ''}
-      ${n ? `<span class="b n"><i></i>${n} new</span>` : ''}</span></button>`;
+      ${n && !(d && m) ? `<span class="b n"><i></i>${n} new</span>` : ''}</span></button>`;
   }).join('');
   document.documentElement.dataset.kid = String(data?.colour || 0);
   const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = getComputedStyle(document.querySelector('header')).backgroundColor;
 }
+
+/* Due today: everything dated today that has no grade yet. Schoology doesn't tell a parent whether work was handed in. */
+function dueToday(k){
+  const now = Date.now(), today = sod(now), missing = (k.missing || []).filter(m => !(m.label === 'Overdue' && m.due > now));
+  return calEvents({...k, missing}).filter(e => (e.s === 'up' || e.s === 'wait') && sod(e.d) === today);
+}
+// What this device was already told about and what was marked "Got it", for today only. Kept as short codes, not titles.
+const todayKey = (k, e) => { let h = 0; for (const c of [k.id, e.c, e.t].join('|')) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+let todayMem = {told: [], ok: []};
+try { todayMem = {...todayMem, ...JSON.parse(localStorage.getItem('gb.today') || '{}')}; } catch {}
+function todayNotes(){ const d = sod(Date.now()); if (todayMem.day !== d) todayMem = {day: d, told: [], ok: []}; return todayMem; }
+const saveToday = () => { try { localStorage.setItem('gb.today', JSON.stringify(todayMem)); } catch {} };
+function renderToday(){
+  const k = kids()[kidIx], es = k ? dueToday(k) : [], box = $('today');
+  box.hidden = !es.length;
+  if (!es.length) { box.innerHTML = ''; return; }
+  const now = Date.now(), ok = todayNotes().ok, pulse = es.some(e => !ok.includes(todayKey(k, e)));
+  box.classList.toggle('pulse', pulse);
+  const html = `<div class="th"><h2>${icon('alert')}${es.length === 1 ? 'Due today' : es.length + ' due today'}</h2>${pulse ? '<button type="button" id="todayOk">Got it</button>' : ''}</div><ul>` + es.map(e => {
+    const t = e.u && /^https:\/\//.test(e.u) ? `<a href="${esc(e.u)}" target="_blank" rel="noopener">${esc(e.t)}</a>` : esc(e.t);
+    return `<li><div><b>${t}</b><span>${esc(e.c)}</span></div><span class="w">${e.d < now ? 'Was due ' : 'By '}${esc(fmtTime(e.d))}</span></li>`; }).join('') + '</ul>';
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+$('today').addEventListener('click', e => {
+  if (!e.target.closest('#todayOk')) return;
+  const k = kids()[kidIx], n = todayNotes(); n.ok.push(...dueToday(k).map(x => todayKey(k, x))); saveToday(); renderToday();
+});
+// One notification a day for each piece of work, from 6 AM: a note in the app, and a Mac notification from the Mac app.
+let tellT;
+function tellToday(){
+  if (sample || !data || new Date().getHours() < 6) return;
+  if ($('toast').classList.contains('on')) { clearTimeout(tellT); tellT = setTimeout(tellToday, 4600); return; }
+  const n = todayNotes(), now = Date.now(), lines = [];
+  for (const k of kids()) for (const e of dueToday(k)) { const id = todayKey(k, e); if (e.d < now || n.told.includes(id)) continue; n.told.push(id); lines.push(`${k.first}: ${e.t} (${e.c}) is due today by ${fmtTime(e.d)}`); }
+  if (!lines.length) return;
+  saveToday();
+  toast(lines.length === 1 ? lines[0] : lines.length + ' assignments are due today');
+  if (alerts.today) desktop?.notification?.show({body: lines.slice(0, 4).join('\n').slice(0, 300)}).catch(() => {});
+}
+// A page can stay open for days: move on at midnight and when a due time passes.
+let shownDay = sod(Date.now());
+setInterval(() => { if (!data) return; const d = sod(Date.now()); if (d !== shownDay && !namingId) { shownDay = d; render(); } else { renderToday(); tellToday(); } }, 6e4);
 
 const ITEM_ICON = {miss: 'alert', soon: 'clock', new: 'spark', grade: 'chart', '': 'file'};
 function itemHTML(cls, title, course, right, sub, url, ic){
@@ -702,7 +765,8 @@ function renderSummary(k){
 }
 
 function render(){
-  renderTabs();
+  renderTabs(); renderToday();
+  clearTimeout(tellT); tellT = setTimeout(tellToday, 400);
   $('stamp').textContent = stampText(data?.updatedAt); freshness(data?.updatedAt);
   document.body.classList.toggle('is-sample', sample);
   const k = kids()[kidIx];
@@ -1349,15 +1413,17 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const saved = { get(){ try { return localStorage.getItem(STORE); } catch { return null; } }, set(v){ try { v ? localStorage.setItem(STORE, v) : localStorage.removeItem(STORE); } catch {} } };
 let code = null, lastCt = null;
 class WrongCode extends Error {}
+// A blocked connection can hang for a minute or more instead of failing, so every request gets a limit.
+const limit = seconds => AbortSignal.timeout(seconds * 1000);
 
 // While waiting for a check, read the file straight from GitHub: the web page's own copy lags by a minute or so.
 async function fetchFile(direct){
   const k = data?.refresh, dir = location.pathname.split('/').filter(p => p && p !== 'index.html').pop();
   if (direct && k) {
-    const r = await fetch('https://api.github.com/repos/' + k.repo + '/contents/' + dir + '/grades.json?t=' + Date.now(), {cache: 'no-store', headers: {Authorization: 'Bearer ' + k.key, Accept: 'application/vnd.github.raw+json'}}).catch(() => null);
-    if (r?.ok) return r.json();
+    const r = await fetch('https://api.github.com/repos/' + k.repo + '/contents/' + dir + '/grades.json?t=' + Date.now(), {cache: 'no-store', headers: {Authorization: 'Bearer ' + k.key, Accept: 'application/vnd.github.raw+json'}, signal: limit(10)}).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (r) return r;
   }
-  const r = await fetch('grades.json?t=' + Date.now(), {cache: 'no-store'});
+  const r = await fetch('grades.json?t=' + Date.now(), {cache: 'no-store', signal: limit(20)});
   if (!r.ok) throw new Error('load');
   return r.json();
 }
@@ -1425,8 +1491,8 @@ async function startCheck(){
   setBusy(true, 'Starting check'); banner('');
   if (!k) { const fresh = await look(); setBusy(false); fresh ? toast('New grades loaded.') : banner('These are the latest saved grades.'); return; }
   let r = null;
-  try { r = await fetch('https://api.github.com/repos/' + k.repo + '/actions/workflows/refresh.yml/dispatches', {method: 'POST', headers: {Authorization: 'Bearer ' + k.key, Accept: 'application/vnd.github+json'}, body: JSON.stringify({ref: 'main'})}); } catch {}
-  if (!r?.ok) { setBusy(false); banner(!r ? 'Could not start a check. Look at your connection and try again.' : 'Refresh isn\'t working right now. Ask Dad to check it. These are the latest saved grades.'); return; }
+  try { r = await fetch('https://api.github.com/repos/' + k.repo + '/actions/workflows/refresh.yml/dispatches', {method: 'POST', headers: {Authorization: 'Bearer ' + k.key, Accept: 'application/vnd.github+json'}, body: JSON.stringify({ref: 'main'}), signal: limit(20)}); } catch {}
+  if (!r?.ok) { setBusy(false); banner(!r ? (navigator.onLine === false ? 'You are offline. Connect to the internet and try again.' : 'Could not reach GitHub, which runs the checks. This device or its Wi-Fi may be blocking api.github.com. These are the latest saved grades.') : 'Refresh isn\'t working right now. Ask Dad to check it. These are the latest saved grades.'); return; }
   waiting = Date.now(); setBusy(true, 'Checking Schoology');
 }
 setInterval(async () => {
